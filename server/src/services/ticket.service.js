@@ -7,7 +7,25 @@ const Membership = require('../models/membership.model');
 const AppError = require('../utils/errors');
 
 function getQrSecret() {
-  return process.env.QR_SIGNING_SECRET || 'reservex-secret-qr-key-min-32-chars';
+  if (process.env.QR_SIGNING_SECRET?.trim()) {
+    return process.env.QR_SIGNING_SECRET.trim();
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new AppError('QR signing secret is not configured', 500);
+  }
+  return 'reservex-secret-qr-key-min-32-chars';
+}
+
+function timingSafeHexEqual(actual, expected) {
+  if (typeof actual !== 'string' || typeof expected !== 'string') {
+    return false;
+  }
+  const actualBuf = Buffer.from(actual, 'utf8');
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  if (actualBuf.length !== expectedBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(actualBuf, expectedBuf);
 }
 
 // Generates an HMAC-SHA256 cryptographically signed QR token
@@ -41,14 +59,14 @@ function verifyQrToken(token) {
     const raw = Buffer.from(token, 'base64url').toString('utf8');
     const { payload, sig } = JSON.parse(raw);
 
-    if (!payload || !sig || !payload.ticketNumber) {
+    if (!payload || !sig || !payload.ticketNumber || !payload.eventId || !payload.bookingId) {
       throw new AppError('Malformed QR token structure', 400);
     }
 
     const secret = getQrSecret();
     const expectedSig = crypto.createHmac('sha256', secret).update(JSON.stringify(payload)).digest('hex');
 
-    if (sig !== expectedSig) {
+    if (!timingSafeHexEqual(sig, expectedSig)) {
       throw new AppError('Forged or invalid ticket QR signature', 400);
     }
 
@@ -107,13 +125,13 @@ async function generateTicketsForBooking(booking, session = null) {
   return createdTickets;
 }
 
-// 2. Check-in validation endpoint (Staff/Owner scans QR token, enforces single-use)
+// 2. Check-in validation endpoint (Staff/Owner scans QR token, atomic single-use enforcement)
 async function checkInTicket(qrToken, scannerUserId) {
   // Verify token cryptographic signature
   const payload = verifyQrToken(qrToken);
 
   const ticket = await Ticket.findOne({ ticketNumber: payload.ticketNumber })
-    .populate('event', 'title startsAt endsAt venue organization');
+    .populate('event', 'title startsAt endsAt venue status organization');
 
   if (!ticket) {
     throw new AppError('Ticket not found in system', 404);
@@ -129,24 +147,52 @@ async function checkInTicket(qrToken, scannerUserId) {
     throw new AppError('Forbidden: You are not authorized to check in tickets for this event', 403);
   }
 
-  // Single-use enforcement
-  if (ticket.status === 'USED') {
-    throw new AppError(
-      `Ticket has ALREADY been used (Checked in at ${ticket.usedAt.toISOString()})`,
-      409
-    );
+  // Verify token matches persisted ticket fields (prevents mismatched or stale tokens)
+  if (
+    ticket.qrToken !== qrToken ||
+    payload.eventId !== ticket.event._id.toString() ||
+    payload.bookingId !== ticket.booking.toString()
+  ) {
+    throw new AppError('Forged or mismatched ticket QR token', 400);
   }
 
-  if (ticket.status === 'CANCELLED') {
+  if (ticket.event.status === 'cancelled') {
+    throw new AppError('This event has been cancelled; ticket cannot be used for entry', 400);
+  }
+
+  // Atomic conditional single-use transition (prevents simultaneous gate scan TOCTOU race)
+  const checkedInTicket = await Ticket.findOneAndUpdate(
+    { _id: ticket._id, status: 'VALID' },
+    {
+      $set: {
+        status: 'USED',
+        usedAt: new Date(),
+        checkedInBy: scannerUserId
+      }
+    },
+    { returnDocument: 'after' }
+  ).populate('event', 'title startsAt endsAt venue status organization');
+
+  if (!checkedInTicket) {
+    const latest = await Ticket.findById(ticket._id);
+    if (latest && latest.status === 'USED') {
+      await Ticket.findByIdAndUpdate(ticket._id, {
+        $inc: { duplicateScanAttempts: 1 },
+        $set: { lastDuplicateScanAt: new Date() }
+      });
+      console.warn(
+        `[checkIn] Duplicate scan rejected for ticket=${ticket.ticketNumber} by scanner=${scannerUserId} (originally usedAt=${latest.usedAt?.toISOString()})`
+      );
+      throw new AppError(
+        `Ticket has ALREADY been used (Checked in at ${latest.usedAt.toISOString()})`,
+        409
+      );
+    }
+
     throw new AppError('This ticket was cancelled and cannot be used for entry', 400);
   }
 
-  ticket.status = 'USED';
-  ticket.usedAt = new Date();
-  ticket.checkedInBy = scannerUserId;
-  await ticket.save();
-
-  return ticket;
+  return checkedInTicket;
 }
 
 // 3. Customer retrieves their own tickets
@@ -223,6 +269,7 @@ async function getEventTickets(eventId, userId, { status, page = 1, limit = 50 }
 
   const [tickets, total] = await Promise.all([
     Ticket.find(filter)
+      .select('-qrToken')
       .populate('customer', 'fullName email')
       .populate('checkedInBy', 'fullName email')
       .sort({ createdAt: -1 })
@@ -242,10 +289,18 @@ async function getEventTickets(eventId, userId, { status, page = 1, limit = 50 }
   };
 }
 
+// Helper used by payment service during idempotent confirmation/recovery
+async function getTicketsForBooking(bookingId, session = null) {
+  const query = Ticket.find({ booking: bookingId }).sort({ ticketNumber: 1 });
+  if (session) query.session(session);
+  return query;
+}
+
 module.exports = {
   generateSignedQrToken,
   verifyQrToken,
   generateTicketsForBooking,
+  getTicketsForBooking,
   checkInTicket,
   getMyTickets,
   getTicketById,

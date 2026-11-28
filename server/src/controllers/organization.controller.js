@@ -89,11 +89,47 @@ async function removeMember(req, res, next) {
   }
 }
 
+// PATCH /api/organizations/:id
+async function updateOrganization(req, res, next) {
+  try {
+    const organization = await organizationService.updateOrganization(req.organizationId, req.body);
+
+    res.status(200).json({
+      success: true,
+      message: 'Organization settings updated successfully',
+      data: { organization }
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/organizations/:id/members/:userId
+async function updateMemberRole(req, res, next) {
+  try {
+    const member = await organizationService.updateMemberRole(
+      req.organizationId,
+      req.params.userId,
+      req.body.role
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Member role updated successfully',
+      data: { member }
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   createOrganization,
   getMyOrganizations,
   getOrganizationById,
+  updateOrganization,
   getMembers,
   addMember,
+  updateMemberRole,
   removeMember
 };

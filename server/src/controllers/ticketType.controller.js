@@ -1,6 +1,8 @@
 const jwt = require('jsonwebtoken');
 const ticketTypeService = require('../services/ticketType.service');
 const eventService = require('../services/event.service');
+const User = require('../models/user.model');
+const AppError = require('../utils/errors');
 
 // POST /api/events/:id/ticket-types (Organizer)
 async function createTicketType(req, res, next) {
@@ -35,6 +37,10 @@ async function getTicketTypesForEvent(req, res, next) {
       if (token) {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         const userId = decoded.UserId || decoded.id;
+        const userExists = await User.exists({ _id: userId });
+        if (!userExists) {
+          return next(new AppError('User belonging to this token no longer exists', 401));
+        }
         // Verify this user actually belongs to the event's organization
         await eventService.getEventForOrganizer(eventId, userId);
         isOrganizer = true;

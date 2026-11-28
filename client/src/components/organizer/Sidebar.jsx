@@ -59,7 +59,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
     }
   };
 
-  const roleLabel = userRole === 'owner' ? 'Owner' : userRole === 'staff' ? 'Gate Staff' : 'Organizer';
+  const roleLabel = userRole === 'owner' ? 'Owner' : userRole === 'staff' ? 'Staff' : 'Organizer';
   const initials = user?.fullName
     ? user.fullName.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
     : 'OR';

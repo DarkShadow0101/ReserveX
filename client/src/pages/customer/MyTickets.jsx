@@ -99,6 +99,8 @@ export default function MyTickets() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {tickets.map((ticket) => {
             const event = ticket.event || {};
+            const isEventCancelled = event.status === 'cancelled';
+            const displayStatus = isEventCancelled && ticket.status === 'VALID' ? 'CANCELLED' : ticket.status;
             const imageUrl = getEventImage(event);
 
             return (
@@ -116,9 +118,14 @@ export default function MyTickets() {
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#101219] via-[#060709]/45 to-black/20" />
-                  <div className="absolute top-3 right-3">
-                    <Badge variant={ticket.status} theme="dark" dot={true} className="backdrop-blur-md">
-                      {ticket.status}
+                  <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                    {isEventCancelled && (
+                      <Badge variant="cancelled" theme="dark" dot={true} className="backdrop-blur-md">
+                        EVENT CANCELLED
+                      </Badge>
+                    )}
+                    <Badge variant={displayStatus} theme="dark" dot={true} className="backdrop-blur-md">
+                      {displayStatus}
                     </Badge>
                   </div>
                   <div className="absolute bottom-3 left-4 right-4 text-white">
@@ -213,8 +220,14 @@ export default function MyTickets() {
                 <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-slate-400">
                   ReserveX GATE PASS
                 </span>
-                <Badge variant={selectedTicket.status} dot={true} className="text-[10px] px-2.5 py-0.5">
-                  {selectedTicket.status} TICKET
+                <Badge
+                  variant={selectedTicket.event?.status === 'cancelled' ? 'cancelled' : selectedTicket.status}
+                  dot={true}
+                  className="text-[10px] px-2.5 py-0.5"
+                >
+                  {selectedTicket.event?.status === 'cancelled'
+                    ? 'EVENT CANCELLED'
+                    : `${selectedTicket.status} TICKET`}
                 </Badge>
               </div>
 
@@ -281,17 +294,25 @@ export default function MyTickets() {
               </p>
 
               <div className="pt-1 flex flex-col items-center gap-2">
-                <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-                  <span>Verified single-use entry pass</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopyToken(selectedTicket.qrToken)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 bg-white/[0.06] hover:bg-white/10 text-[11px] font-mono font-semibold text-slate-200 transition-colors cursor-pointer"
-                >
-                  <Copy className="w-3 h-3" /> Copy Gate Token
-                </button>
+                {selectedTicket.event?.status === 'cancelled' || selectedTicket.status === 'CANCELLED' ? (
+                  <p className="text-[11px] font-semibold text-rose-400">
+                    Event cancelled — this pass is no longer valid for entry.
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+                      <span>Verified single-use entry pass</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyToken(selectedTicket.qrToken)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 bg-white/[0.06] hover:bg-white/10 text-[11px] font-mono font-semibold text-slate-200 transition-colors cursor-pointer"
+                    >
+                      <Copy className="w-3 h-3" /> Copy Gate Token
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>

@@ -49,9 +49,15 @@ async function demoCompletePayment(req, res, next) {
 async function handleWebhook(req, res, next) {
   try {
     const signature = req.headers['x-razorpay-signature'];
+    const headerEventId = req.headers['x-razorpay-event-id'];
     const rawBody = req.rawBody || JSON.stringify(req.body);
 
-    const result = await paymentService.handleRazorpayWebhook(rawBody, signature, req.body);
+    const result = await paymentService.handleRazorpayWebhook(
+      rawBody,
+      signature,
+      req.body,
+      headerEventId
+    );
 
     res.status(200).json({
       success: true,

@@ -18,15 +18,19 @@ function validateEnv() {
 
   if (process.env.NODE_ENV === 'production') {
     if (process.env.JWT_SECRET.length < 32) {
-      console.warn('[env] Warning: JWT_SECRET should be at least 32 characters in production.');
+      throw new Error('JWT_SECRET must be at least 32 characters in production.');
+    }
+
+    if (process.env.QR_SIGNING_SECRET.length < 32) {
+      throw new Error('QR_SIGNING_SECRET must be at least 32 characters in production.');
     }
 
     const razorpayMissing = ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'].filter(
       (key) => !process.env[key]?.trim()
     );
     if (razorpayMissing.length > 0) {
-      console.warn(
-        `[env] Warning: Payment gateway variable(s) missing (${razorpayMissing.join(', ')}). Checkout/webhooks will fail until set.`
+      throw new Error(
+        `Missing required production payment variable(s): ${razorpayMissing.join(', ')}.`
       );
     }
   }

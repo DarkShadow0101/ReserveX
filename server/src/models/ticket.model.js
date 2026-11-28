@@ -67,6 +67,14 @@ const ticketSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       default: null
+    },
+    duplicateScanAttempts: {
+      type: Number,
+      default: 0
+    },
+    lastDuplicateScanAt: {
+      type: Date,
+      default: null
     }
   },
   {

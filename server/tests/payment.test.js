@@ -16,6 +16,9 @@ const Payment = require('../src/models/payment.model');
 const Ticket = require('../src/models/ticket.model');
 const WebhookEvent = require('../src/models/webhookEvent.model');
 const ticketService = require('../src/services/ticket.service');
+const paymentService = require('../src/services/payment.service');
+const { getRazorpayInstance } = require('../src/config/razorpay');
+const { validateEnv } = require('../src/config/env');
 
 jest.setTimeout(35000);
 
@@ -36,6 +39,7 @@ describe('Payments & Razorpay Integration API (/api/payments)', () => {
   const createdEventIds = [];
   const createdTierIds = [];
   const createdBookingIds = [];
+  const createdWebhookEventIds = [];
 
   function generateValidPaymentSignature(orderId, paymentId) {
     const secret = process.env.RAZORPAY_KEY_SECRET || 'reservex_rzp_secret_local_test';
@@ -134,6 +138,9 @@ describe('Payments & Razorpay Integration API (/api/payments)', () => {
     if (createdUserIds.length > 0) {
       await User.deleteMany({ _id: { $in: createdUserIds } });
     }
+    if (createdWebhookEventIds.length > 0) {
+      await WebhookEvent.deleteMany({ eventId: { $in: createdWebhookEventIds } });
+    }
     await WebhookEvent.deleteMany({ eventId: { $regex: uniqueSuffix.toString() } });
     await mongoose.connection.close();
   });
@@ -174,6 +181,16 @@ describe('Payments & Razorpay Integration API (/api/payments)', () => {
       const payment = await Payment.findOne({ razorpayOrderId: orderId });
       expect(payment).toBeDefined();
       expect(payment.status).toBe('CREATED');
+
+      // Calling create-order again for the same active booking must reuse the same orderId (no double-charge risk)
+      const repeatRes = await request(app)
+        .post('/api/payments/create-order')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ bookingId });
+      expect(repeatRes.statusCode).toBe(200);
+      expect(repeatRes.body.data.order.orderId).toBe(orderId);
+      const countForBooking = await Payment.countDocuments({ booking: bookingId, status: 'CREATED' });
+      expect(countForBooking).toBe(1);
     });
   });
 
@@ -259,6 +276,21 @@ describe('Payments & Razorpay Integration API (/api/payments)', () => {
       const tier = await TicketType.findById(ticketTier);
       expect(tier.reservedCount).toBe(0);
       expect(tier.soldCount).toBe(2);
+
+      // Sequential duplicate /verify must be idempotent (200) and issue zero duplicate tickets
+      const dupRes = await request(app)
+        .post('/api/payments/verify')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({
+          bookingId,
+          razorpayOrderId: orderId,
+          razorpayPaymentId: fakePaymentId,
+          razorpaySignature: validSig
+        });
+      expect(dupRes.statusCode).toBe(200);
+      expect(dupRes.body.data.tickets).toHaveLength(2);
+      const allTickets = await Ticket.find({ booking: bookingId });
+      expect(allTickets).toHaveLength(2);
     });
   });
 
@@ -330,6 +362,7 @@ describe('Payments & Razorpay Integration API (/api/payments)', () => {
         });
       expect(holdRes.statusCode).toBe(201);
       const retryBookingId = holdRes.body.data.booking._id;
+      createdBookingIds.push(retryBookingId);
 
       const orderRes = await request(app)
         .post('/api/payments/create-order')
@@ -339,6 +372,7 @@ describe('Payments & Razorpay Integration API (/api/payments)', () => {
       const retryOrderId = orderRes.body.data.order.orderId;
 
       const webhookEventId = `evt_fail_retry_${Date.now()}`;
+      createdWebhookEventIds.push(webhookEventId);
       const payloadObj = {
         event: 'payment.captured',
         event_id: webhookEventId,
@@ -393,6 +427,7 @@ describe('Payments & Razorpay Integration API (/api/payments)', () => {
 
     it('should handle concurrent deliveries of the same webhook without errors', async () => {
       const webhookEventId = `evt_concurrent_${Date.now()}`;
+      createdWebhookEventIds.push(webhookEventId);
       const payloadObj = {
         event: 'payment.failed',
         event_id: webhookEventId,
@@ -443,6 +478,7 @@ describe('Payments & Razorpay Integration API (/api/payments)', () => {
         });
       expect(holdRes.statusCode).toBe(201);
       const raceBookingId = holdRes.body.data.booking._id;
+      createdBookingIds.push(raceBookingId);
 
       const orderRes = await request(app)
         .post('/api/payments/create-order')
@@ -453,10 +489,12 @@ describe('Payments & Razorpay Integration API (/api/payments)', () => {
 
       const racePaymentId = `pay_race_${Date.now()}`;
       const validPaymentSig = generateValidPaymentSignature(raceOrderId, racePaymentId);
+      const raceWebhookEventId = `evt_race_${Date.now()}`;
+      createdWebhookEventIds.push(raceWebhookEventId);
 
       const webhookPayload = JSON.stringify({
         event: 'payment.captured',
-        event_id: `evt_race_${Date.now()}`,
+        event_id: raceWebhookEventId,
         payload: {
           payment: {
             entity: {
@@ -532,6 +570,354 @@ describe('Payments & Razorpay Integration API (/api/payments)', () => {
       expect(okRes.statusCode).toBe(200);
       expect(okRes.body.data.booking.status).toBe('CONFIRMED');
       expect(okRes.body.data.tickets).toHaveLength(1);
+    });
+
+    it('should deduplicate 3x payment.captured webhook deliveries from CREATED using x-razorpay-event-id header', async () => {
+      const holdRes = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ eventId, items: [{ ticketTypeId: ticketTier, quantity: 1 }] });
+      const bId = holdRes.body.data.booking._id;
+      createdBookingIds.push(bId);
+
+      const ordRes = await request(app)
+        .post('/api/payments/create-order')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ bookingId: bId });
+      const oId = ordRes.body.data.order.orderId;
+
+      const hdrEventId = `evt_hdr_3x_${Date.now()}`;
+      createdWebhookEventIds.push(hdrEventId);
+
+      // Standard Razorpay payload without body event_id (relies on x-razorpay-event-id header)
+      const payloadStr = JSON.stringify({
+        event: 'payment.captured',
+        payload: {
+          payment: {
+            entity: {
+              id: `pay_hdr_${Date.now()}`,
+              order_id: oId,
+              amount: 25000,
+              currency: 'INR',
+              status: 'captured'
+            }
+          }
+        }
+      });
+      const sig = generateWebhookSignature(payloadStr);
+
+      const r1 = await request(app)
+        .post('/api/payments/webhook')
+        .set('x-razorpay-signature', sig)
+        .set('x-razorpay-event-id', hdrEventId)
+        .set('Content-Type', 'application/json')
+        .send(payloadStr);
+      const r2 = await request(app)
+        .post('/api/payments/webhook')
+        .set('x-razorpay-signature', sig)
+        .set('x-razorpay-event-id', hdrEventId)
+        .set('Content-Type', 'application/json')
+        .send(payloadStr);
+      const r3 = await request(app)
+        .post('/api/payments/webhook')
+        .set('x-razorpay-signature', sig)
+        .set('x-razorpay-event-id', hdrEventId)
+        .set('Content-Type', 'application/json')
+        .send(payloadStr);
+
+      expect(r1.statusCode).toBe(200);
+      expect(r1.body.data.status).toBe('processed');
+      expect(r2.body.data.status).toBe('ignored');
+      expect(r3.body.data.status).toBe('ignored');
+
+      const tickets = await Ticket.find({ booking: bId });
+      expect(tickets).toHaveLength(1);
+      const bookingAfter = await Booking.findById(bId);
+      expect(bookingAfter.status).toBe('CONFIRMED');
+    });
+
+    it('should recover a crashed webhook stuck in stale PROCESSING state on retry', async () => {
+      const holdRes = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ eventId, items: [{ ticketTypeId: ticketTier, quantity: 1 }] });
+      const bId = holdRes.body.data.booking._id;
+      createdBookingIds.push(bId);
+
+      const ordRes = await request(app)
+        .post('/api/payments/create-order')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ bookingId: bId });
+      const oId = ordRes.body.data.order.orderId;
+
+      const staleEvtId = `evt_stale_proc_${Date.now()}`;
+      createdWebhookEventIds.push(staleEvtId);
+      const payloadObj = {
+        event: 'payment.captured',
+        payload: {
+          payment: {
+            entity: {
+              id: `pay_stale_${Date.now()}`,
+              order_id: oId,
+              amount: 25000,
+              currency: 'INR',
+              status: 'captured'
+            }
+          }
+        }
+      };
+
+      // Simulate server crash right after WebhookEvent.create({ status: 'PROCESSING' })
+      await WebhookEvent.collection.insertOne({
+        eventId: staleEvtId,
+        eventType: 'payment.captured',
+        payload: payloadObj,
+        status: 'PROCESSING',
+        attempts: 1,
+        createdAt: new Date(Date.now() - 180000),
+        updatedAt: new Date(Date.now() - 180000)
+      });
+
+      const payloadStr = JSON.stringify(payloadObj);
+      const sig = generateWebhookSignature(payloadStr);
+
+      const retryRes = await request(app)
+        .post('/api/payments/webhook')
+        .set('x-razorpay-signature', sig)
+        .set('x-razorpay-event-id', staleEvtId)
+        .set('Content-Type', 'application/json')
+        .send(payloadStr);
+
+      expect(retryRes.statusCode).toBe(200);
+      expect(retryRes.body.data.status).toBe('processed');
+
+      const doc = await WebhookEvent.findOne({ eventId: staleEvtId });
+      expect(doc.status).toBe('PROCESSED');
+      expect(doc.attempts).toBe(2);
+
+      const tickets = await Ticket.find({ booking: bId });
+      expect(tickets).toHaveLength(1);
+    });
+
+    it('should handle payment vs hold-expiry race safely in /verify and webhook without issuing tickets', async () => {
+      // Case A: /verify arrives after hold expired -> rejects 409, releases reservedCount, records refund, 0 tickets
+      const holdA = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ eventId, items: [{ ticketTypeId: ticketTier, quantity: 1 }] });
+      const bIdA = holdA.body.data.booking._id;
+      createdBookingIds.push(bIdA);
+
+      const ordA = await request(app)
+        .post('/api/payments/create-order')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ bookingId: bIdA });
+      const oIdA = ordA.body.data.order.orderId;
+
+      await Booking.findByIdAndUpdate(bIdA, { holdExpiresAt: new Date(Date.now() - 10000) });
+
+      // create-order must reject expired hold
+      const expiredOrdAttempt = await request(app)
+        .post('/api/payments/create-order')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ bookingId: bIdA });
+      expect(expiredOrdAttempt.statusCode).toBe(400);
+
+      const payIdA = `pay_late_${Date.now()}`;
+      const verifyLateRes = await request(app)
+        .post('/api/payments/verify')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({
+          bookingId: bIdA,
+          razorpayOrderId: oIdA,
+          razorpayPaymentId: payIdA,
+          razorpaySignature: generateValidPaymentSignature(oIdA, payIdA)
+        });
+      expect(verifyLateRes.statusCode).toBe(409);
+
+      const ticketsA = await Ticket.find({ booking: bIdA });
+      expect(ticketsA).toHaveLength(0);
+      const paymentA = await Payment.findOne({ booking: bIdA });
+      expect(paymentA.status).toBe('REFUNDED');
+      const bookingA = await Booking.findById(bIdA);
+      expect(bookingA.status).toBe('CANCELLED');
+
+      // Case B: payment.captured webhook arrives after cleanup already marked booking EXPIRED
+      const holdB = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ eventId, items: [{ ticketTypeId: ticketTier, quantity: 1 }] });
+      const bIdB = holdB.body.data.booking._id;
+      createdBookingIds.push(bIdB);
+
+      const ordB = await request(app)
+        .post('/api/payments/create-order')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ bookingId: bIdB });
+      const oIdB = ordB.body.data.order.orderId;
+
+      // Simulate hold expired and swept by background cleaner
+      await Booking.findByIdAndUpdate(bIdB, {
+        status: 'EXPIRED',
+        holdExpiresAt: new Date(Date.now() - 10000)
+      });
+      await TicketType.findByIdAndUpdate(ticketTier, { $inc: { reservedCount: -1 } });
+
+      const evtExpId = `evt_exp_hook_${Date.now()}`;
+      createdWebhookEventIds.push(evtExpId);
+      const hookStr = JSON.stringify({
+        event: 'payment.captured',
+        payload: {
+          payment: {
+            entity: {
+              id: `pay_exp_hook_${Date.now()}`,
+              order_id: oIdB,
+              amount: 25000,
+              currency: 'INR',
+              status: 'captured'
+            }
+          }
+        }
+      });
+
+      const hookRes = await request(app)
+        .post('/api/payments/webhook')
+        .set('x-razorpay-signature', generateWebhookSignature(hookStr))
+        .set('x-razorpay-event-id', evtExpId)
+        .set('Content-Type', 'application/json')
+        .send(hookStr);
+      expect(hookRes.statusCode).toBe(200);
+
+      const ticketsB = await Ticket.find({ booking: bIdB });
+      expect(ticketsB).toHaveLength(0);
+      const paymentB = await Payment.findOne({ booking: bIdB });
+      expect(paymentB.status).toBe('REFUNDED');
+      const bookingB = await Booking.findById(bIdB);
+      expect(bookingB.status).toBe('CANCELLED');
+    });
+
+    it('should reconcile stale CREATED payment orders via Razorpay fetchPayments after crash', async () => {
+      const holdRes = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ eventId, items: [{ ticketTypeId: ticketTier, quantity: 1 }] });
+      const bId = holdRes.body.data.booking._id;
+      createdBookingIds.push(bId);
+
+      const recOrderId = `order_reconcile_${Date.now()}`;
+      await Payment.collection.insertOne({
+        booking: new mongoose.Types.ObjectId(bId),
+        user: new mongoose.Types.ObjectId(customer.user.id),
+        razorpayOrderId: recOrderId,
+        razorpayPaymentId: null,
+        amount: 25000,
+        currency: 'INR',
+        status: 'CREATED',
+        createdAt: new Date(Date.now() - 90000),
+        updatedAt: new Date(Date.now() - 90000)
+      });
+
+      const fetchSpy = jest
+        .spyOn(getRazorpayInstance().orders, 'fetchPayments')
+        .mockImplementation(async (orderIdArg) => {
+          if (orderIdArg === recOrderId) {
+            return {
+              items: [
+                {
+                  id: `pay_rec_${Date.now()}`,
+                  order_id: recOrderId,
+                  amount: 25000,
+                  currency: 'INR',
+                  status: 'captured'
+                }
+              ]
+            };
+          }
+          return { items: [] };
+        });
+
+      const prevMode = process.env.PAYMENT_MODE;
+      delete process.env.PAYMENT_MODE;
+      try {
+        const recResult = await paymentService.reconcilePendingPayments();
+        expect(recResult.reconciledCount).toBeGreaterThanOrEqual(1);
+      } finally {
+        if (prevMode !== undefined) process.env.PAYMENT_MODE = prevMode;
+        fetchSpy.mockRestore();
+      }
+
+      const bookingAfter = await Booking.findById(bId);
+      expect(bookingAfter.status).toBe('CONFIRMED');
+      const ticketsAfter = await Ticket.find({ booking: bId });
+      expect(ticketsAfter).toHaveLength(1);
+    });
+
+    it('should roll back Payment and Booking state if ticket generation fails during POST /api/payments/verify', async () => {
+      const holdRes = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ eventId, items: [{ ticketTypeId: ticketTier, quantity: 1 }] });
+      const bId = holdRes.body.data.booking._id;
+      createdBookingIds.push(bId);
+
+      const ordRes = await request(app)
+        .post('/api/payments/create-order')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({ bookingId: bId });
+      const oId = ordRes.body.data.order.orderId;
+      const pId = `pay_vfail_${Date.now()}`;
+
+      const ticketSpy = jest
+        .spyOn(ticketService, 'generateTicketsForBooking')
+        .mockRejectedValueOnce(new Error('Simulated verify ticket failure'));
+
+      const failRes = await request(app)
+        .post('/api/payments/verify')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({
+          bookingId: bId,
+          razorpayOrderId: oId,
+          razorpayPaymentId: pId,
+          razorpaySignature: generateValidPaymentSignature(oId, pId)
+        });
+      ticketSpy.mockRestore();
+      expect(failRes.statusCode).toBe(500);
+
+      // Verify full transaction rollback: Payment stays CREATED, Booking stays PENDING_PAYMENT, 0 tickets
+      const paymentAfter = await Payment.findOne({ razorpayOrderId: oId });
+      expect(paymentAfter.status).toBe('CREATED');
+      const bookingAfter = await Booking.findById(bId);
+      expect(bookingAfter.status).toBe('PENDING_PAYMENT');
+      const ticketsAfter = await Ticket.find({ booking: bId });
+      expect(ticketsAfter).toHaveLength(0);
+
+      // Retry verify cleanly succeeds
+      const retryRes = await request(app)
+        .post('/api/payments/verify')
+        .set('Authorization', `Bearer ${customer.token}`)
+        .send({
+          bookingId: bId,
+          razorpayOrderId: oId,
+          razorpayPaymentId: pId,
+          razorpaySignature: generateValidPaymentSignature(oId, pId)
+        });
+      expect(retryRes.statusCode).toBe(200);
+      expect(retryRes.body.data.booking.status).toBe('CONFIRMED');
+      expect(retryRes.body.data.tickets).toHaveLength(1);
+    });
+
+    it('validateEnv should fail fast in production if payment secrets are missing', () => {
+      const prevEnv = process.env.NODE_ENV;
+      const prevWebhook = process.env.RAZORPAY_WEBHOOK_SECRET;
+      process.env.NODE_ENV = 'production';
+      delete process.env.RAZORPAY_WEBHOOK_SECRET;
+
+      try {
+        expect(() => validateEnv()).toThrow('RAZORPAY_WEBHOOK_SECRET');
+      } finally {
+        process.env.NODE_ENV = prevEnv;
+        if (prevWebhook !== undefined) process.env.RAZORPAY_WEBHOOK_SECRET = prevWebhook;
+      }
     });
   });
 });

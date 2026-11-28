@@ -3,6 +3,9 @@ const Event = require('../models/event.model');
 const Organization = require('../models/organization.model');
 const Membership = require('../models/membership.model');
 const TicketType = require('../models/ticketType.model');
+const Booking = require('../models/booking.model');
+const Ticket = require('../models/ticket.model');
+const paymentService = require('./payment.service');
 const AppError = require('../utils/errors');
 
 const CATEGORY_KEYWORDS = {
@@ -284,7 +287,7 @@ async function publishEvent(eventId, userId) {
   return event;
 }
 
-// 8. Cancel event
+// 8. Cancel event (cascades to pending holds, paid bookings, issued tickets, and refunds)
 async function cancelEvent(eventId, userId) {
   const { event } = await verifyEventOrganizerAccess(eventId, userId, ['owner', 'staff']);
 
@@ -292,9 +295,87 @@ async function cancelEvent(eventId, userId) {
     return event;
   }
 
-  event.status = 'cancelled';
-  await event.save();
-  return event;
+  const session = await mongoose.startSession();
+  let cancelledEvent;
+  let paidBookingIds = [];
+
+  try {
+    await session.withTransaction(async () => {
+      const updated = await Event.findOneAndUpdate(
+        { _id: eventId, status: { $ne: 'cancelled' } },
+        { $set: { status: 'cancelled' } },
+        { session, returnDocument: 'after' }
+      );
+      if (!updated) {
+        cancelledEvent = await Event.findById(eventId).session(session);
+        return;
+      }
+      cancelledEvent = updated;
+
+      // Deactivate all ticket tiers for this event
+      await TicketType.updateMany(
+        { event: eventId },
+        { $set: { isActive: false } },
+        { session }
+      );
+
+      // Cancel active pending holds and release their reserved inventory
+      const pendingBookings = await Booking.find({
+        event: eventId,
+        status: 'PENDING_PAYMENT'
+      }).session(session);
+
+      for (const pending of pendingBookings) {
+        const claimedPending = await Booking.findOneAndUpdate(
+          { _id: pending._id, status: 'PENDING_PAYMENT' },
+          { $set: { status: 'CANCELLED' } },
+          { session }
+        );
+        if (!claimedPending) continue;
+
+        for (const item of claimedPending.items) {
+          await TicketType.findOneAndUpdate(
+            { _id: item.ticketType, reservedCount: { $gte: item.quantity } },
+            { $inc: { reservedCount: -item.quantity } },
+            { session }
+          );
+        }
+      }
+
+      // Transition paid bookings to REFUND_PENDING and invalidate unused tickets
+      const confirmedBookings = await Booking.find({
+        event: eventId,
+        status: 'CONFIRMED'
+      })
+        .select('_id')
+        .session(session);
+
+      paidBookingIds = confirmedBookings.map((b) => b._id);
+
+      if (paidBookingIds.length > 0) {
+        await Booking.updateMany(
+          { _id: { $in: paidBookingIds }, status: 'CONFIRMED' },
+          { $set: { status: 'REFUND_PENDING' } },
+          { session }
+        );
+      }
+
+      await Ticket.updateMany(
+        { event: eventId, status: 'VALID' },
+        { $set: { status: 'CANCELLED' } },
+        { session }
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  // Trigger refunds post-commit (stays REFUND_PENDING for retry if gateway is unreachable)
+  if (paidBookingIds.length > 0) {
+    await paymentService.processRefundsForBookings(paidBookingIds, 'event_cancelled');
+  }
+
+  return cancelledEvent;
 }
 
 module.exports = {

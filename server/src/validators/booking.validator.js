@@ -22,6 +22,10 @@ const createBookingSchema = {
         { error: 'Ticket items are required' }
       )
       .min(1, 'At least one ticket item is required')
+      .refine(
+        (items) => new Set(items.map((item) => item.ticketTypeId)).size === items.length,
+        'Duplicate ticket tiers in booking items are not allowed'
+      )
   })
 };
 

@@ -250,5 +250,17 @@ describe('Ticket Management API (/api/events/:id/ticket-types & /api/ticket-type
       expect(resActivate.statusCode).toBe(200);
       expect(resActivate.body.data.ticketType.isActive).toBe(true);
     });
+
+    it('should block modifying or toggling ticket tiers of a cancelled event with 400', async () => {
+      await request(app)
+        .patch(`/api/events/${draftEventId}/cancel`)
+        .set('Authorization', `Bearer ${owner.token}`);
+
+      const cancelledTierRes = await request(app)
+        .post(`/api/events/${draftEventId}/ticket-types`)
+        .set('Authorization', `Bearer ${owner.token}`)
+        .send({ name: 'After Cancel', price: 10000, totalCapacity: 10 });
+      expect(cancelledTierRes.statusCode).toBe(400);
+    });
   });
 });

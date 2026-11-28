@@ -292,6 +292,151 @@ describe('Booking Engine & Concurrency Safety API (/api/bookings)', () => {
     });
   });
 
+  describe('Edge Cases: Last-Ticket 2-User Race, Multi-Tier Rollback, Concurrent Cancel/Expiry & Tenant Scope', () => {
+    it('should allow only 1 winner when 2 distinct customers race for the final 1 ticket', async () => {
+      const lastOneRes = await request(app)
+        .post(`/api/events/${eventId}/ticket-types`)
+        .set('Authorization', `Bearer ${organizer.token}`)
+        .send({ name: 'Final Single Seat', price: 50000, totalCapacity: 1 });
+      const finalTierId = lastOneRes.body.data.ticketType._id;
+      createdTierIds.push(finalTierId);
+
+      const [resA, resB] = await Promise.all([
+        request(app)
+          .post('/api/bookings')
+          .set('Authorization', `Bearer ${customerA.token}`)
+          .send({ eventId, items: [{ ticketTypeId: finalTierId, quantity: 1 }] }),
+        request(app)
+          .post('/api/bookings')
+          .set('Authorization', `Bearer ${customerB.token}`)
+          .send({ eventId, items: [{ ticketTypeId: finalTierId, quantity: 1 }] })
+      ]);
+
+      const codes = [resA.statusCode, resB.statusCode].sort();
+      expect(codes).toEqual([201, 400]);
+
+      const winner = resA.statusCode === 201 ? resA : resB;
+      createdBookingIds.push(winner.body.data.booking._id);
+
+      const tier = await TicketType.findById(finalTierId);
+      expect(tier.reservedCount).toBe(1);
+      expect(tier.availableCapacity).toBe(0);
+    });
+
+    it('should roll back tier 1 reservation when tier 2 fails in a multi-tier booking', async () => {
+      const beforeTier50 = await TicketType.findById(ticketTier50);
+      const reservedBefore = beforeTier50.reservedCount;
+
+      // limitedTier3 already has 0 availableCapacity; requesting both must roll back ticketTier50
+      const res = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customerA.token}`)
+        .send({
+          eventId,
+          items: [
+            { ticketTypeId: ticketTier50, quantity: 2 },
+            { ticketTypeId: limitedTier3, quantity: 1 }
+          ]
+        });
+
+      expect(res.statusCode).toBe(400);
+      const afterTier50 = await TicketType.findById(ticketTier50);
+      expect(afterTier50.reservedCount).toBe(reservedBefore);
+    });
+
+    it('should reject duplicate ticketTypeId entries in booking items with 400', async () => {
+      const res = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customerA.token}`)
+        .send({
+          eventId,
+          items: [
+            { ticketTypeId: ticketTier50, quantity: 1 },
+            { ticketTypeId: ticketTier50, quantity: 1 }
+          ]
+        });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should prevent negative reservedCount under concurrent cancel and concurrent expiry cleanup', async () => {
+      const concTierRes = await request(app)
+        .post(`/api/events/${eventId}/ticket-types`)
+        .set('Authorization', `Bearer ${organizer.token}`)
+        .send({ name: 'Concurrency Safety Tier', price: 15000, totalCapacity: 2 });
+      const concTierId = concTierRes.body.data.ticketType._id;
+      createdTierIds.push(concTierId);
+
+      // 1. Concurrent cancel on the same booking
+      const b1Res = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customerA.token}`)
+        .send({ eventId, items: [{ ticketTypeId: concTierId, quantity: 1 }] });
+      const b1Id = b1Res.body.data.booking._id;
+      createdBookingIds.push(b1Id);
+
+      const [c1, c2] = await Promise.all([
+        request(app).post(`/api/bookings/${b1Id}/cancel`).set('Authorization', `Bearer ${customerA.token}`),
+        request(app).post(`/api/bookings/${b1Id}/cancel`).set('Authorization', `Bearer ${customerA.token}`)
+      ]);
+      expect([c1.statusCode, c2.statusCode].sort()).toEqual([200, 400]);
+
+      let tierState = await TicketType.findById(concTierId);
+      expect(tierState.reservedCount).toBe(0);
+
+      // 2. Concurrent expiry cleanup + on-demand expiry release in createBookingHold
+      const b2Res = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customerA.token}`)
+        .send({ eventId, items: [{ ticketTypeId: concTierId, quantity: 2 }] });
+      const b2Id = b2Res.body.data.booking._id;
+      createdBookingIds.push(b2Id);
+
+      await Booking.findByIdAndUpdate(b2Id, { holdExpiresAt: new Date(Date.now() - 60000) });
+
+      const [e1, e2] = await Promise.all([
+        cleanupExpiredHolds({ eventId }),
+        cleanupExpiredHolds({ eventId })
+      ]);
+      expect(e1.expiredCount + e2.expiredCount).toBe(1);
+
+      tierState = await TicketType.findById(concTierId);
+      expect(tierState.reservedCount).toBe(0);
+
+      // Test on-demand cleanup inside createBookingHold when a hold expired before cron ticked
+      const b3Res = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customerA.token}`)
+        .send({ eventId, items: [{ ticketTypeId: concTierId, quantity: 2 }] });
+      const b3Id = b3Res.body.data.booking._id;
+      createdBookingIds.push(b3Id);
+      await Booking.findByIdAndUpdate(b3Id, { holdExpiresAt: new Date(Date.now() - 60000) });
+
+      const onDemandRes = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${customerB.token}`)
+        .send({ eventId, items: [{ ticketTypeId: concTierId, quantity: 2 }] });
+      expect(onDemandRes.statusCode).toBe(201);
+      createdBookingIds.push(onDemandRes.body.data.booking._id);
+
+      const expiredB3 = await Booking.findById(b3Id);
+      expect(expiredB3.status).toBe('EXPIRED');
+    });
+
+    it('should block cross-org organizer from viewing event bookings with 403', async () => {
+      const otherOrgOwner = await registerTestUser('Other Org Owner', 'bk-other-org');
+      const otherOrgRes = await request(app)
+        .post('/api/organizations')
+        .set('Authorization', `Bearer ${otherOrgOwner.token}`)
+        .send({ name: `Other Org ${uniqueSuffix}` });
+      createdOrgIds.push(otherOrgRes.body.data.organization._id);
+
+      const res = await request(app)
+        .get(`/api/events/${eventId}/bookings`)
+        .set('Authorization', `Bearer ${otherOrgOwner.token}`);
+      expect(res.statusCode).toBe(403);
+    });
+  });
+
   describe('Customer & Organizer Views', () => {
     it('GET /api/bookings/my should list customer bookings', async () => {
       const res = await request(app)

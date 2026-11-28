@@ -26,9 +26,12 @@ export default function TeamManage() {
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState(null);
 
-  // Remove Member Confirmation State
+  // Remove / Role-update State
   const [memberToRemove, setMemberToRemove] = useState(null);
   const [removing, setRemoving] = useState(false);
+  const [updatingRoleUserId, setUpdatingRoleUserId] = useState(null);
+
+  const ownerCount = members.filter((m) => m.role === 'owner').length;
 
   async function loadMembers(silent = false) {
     if (!activeOrgId) return;
@@ -76,6 +79,21 @@ export default function TeamManage() {
       );
     } finally {
       setAdding(false);
+    }
+  };
+
+  const handleRoleChange = async (userId, nextRole) => {
+    try {
+      setUpdatingRoleUserId(userId);
+      setError(null);
+      await organizationsApi.updateMemberRole(activeOrgId, userId, nextRole);
+      setSuccess(`Updated member role to ${nextRole}`);
+      showToast(`Member role updated to ${nextRole}`);
+      await loadMembers(true);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Could not update member role'));
+    } finally {
+      setUpdatingRoleUserId(null);
     }
   };
 
@@ -152,6 +170,8 @@ export default function TeamManage() {
               <tbody className="divide-y divide-white/5">
                 {members.map((m) => {
                   const u = m.user || {};
+                  const userId = u._id || u.id;
+                  const isSoleOwner = m.role === 'owner' && ownerCount <= 1;
                   return (
                     <tr key={m.id || m._id} className="hover:bg-white/[0.03] transition-colors">
                       <td className="py-4 px-6 flex items-center gap-3">
@@ -167,17 +187,30 @@ export default function TeamManage() {
                       </td>
                       <td className="py-4 px-4 text-slate-300 font-medium">{u.email}</td>
                       <td className="py-4 px-4">
-                        <Badge variant={m.role === 'owner' ? 'default' : 'neutral'} dot={true}>
-                          {m.role?.toUpperCase()}
-                        </Badge>
+                        {isOwner && !isSoleOwner ? (
+                          <select
+                            aria-label={`Role for ${u.fullName || u.email}`}
+                            value={m.role}
+                            disabled={updatingRoleUserId === userId}
+                            onChange={(e) => handleRoleChange(userId, e.target.value)}
+                            className="bg-[#090A0E] border border-white/15 rounded-lg px-2.5 py-1 text-[11px] font-mono font-bold uppercase text-white focus:outline-none focus:border-[#FF4D2D] cursor-pointer"
+                          >
+                            <option value="staff">STAFF</option>
+                            <option value="owner">OWNER</option>
+                          </select>
+                        ) : (
+                          <Badge variant={m.role === 'owner' ? 'default' : 'neutral'} dot={true}>
+                            {m.role?.toUpperCase()}
+                          </Badge>
+                        )}
                       </td>
                       <td className="py-4 px-6 text-right">
-                        {isOwner && (
+                        {isOwner && !isSoleOwner && (
                           <button
                             type="button"
                             onClick={() =>
                               setMemberToRemove({
-                                userId: u._id || u.id,
+                                userId,
                                 fullName: u.fullName || u.email
                               })
                             }

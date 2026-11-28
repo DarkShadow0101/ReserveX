@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Membership = require('../models/membership.model');
+const Organization = require('../models/organization.model');
 const AppError = require('../utils/errors');
 
 // Organization-level Authorization Middleware (MUST run AFTER authMiddleware)
@@ -14,6 +15,11 @@ function requireOrgRole(...allowedRoles) {
       const orgId = req.params.orgId || req.params.id;
       if (!orgId || !mongoose.Types.ObjectId.isValid(orgId)) {
         return next(new AppError('Invalid organization ID', 400));
+      }
+
+      const organization = await Organization.findById(orgId).select('isActive');
+      if (!organization || !organization.isActive) {
+        return next(new AppError('Organization not found or inactive', 404));
       }
 
       // Check Membership for THIS exact user (from JWT) and THIS exact organization

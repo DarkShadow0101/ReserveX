@@ -88,6 +88,11 @@ export default function MyBookings() {
                   <Badge variant={booking.status} dot={true}>
                     {booking.status}
                   </Badge>
+                  {booking.event?.status === 'cancelled' && (
+                    <Badge variant="cancelled" dot={true}>
+                      EVENT CANCELLED
+                    </Badge>
+                  )}
                 </div>
 
                 <h3 className="text-xl font-sans font-bold text-white">

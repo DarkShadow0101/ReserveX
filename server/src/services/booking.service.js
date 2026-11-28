@@ -18,13 +18,14 @@ async function createBookingHold(userId, { eventId, items }) {
     throw new AppError('Invalid event ID', 400);
   }
 
-  const event = await Event.findById(eventId);
-  if (!event || event.status !== 'published') {
-    throw new AppError('Event not found or not currently open for bookings', 404);
-  }
-
-  if (new Date(event.startsAt) <= new Date()) {
-    throw new AppError('Cannot book tickets for an event that has already started or ended', 400);
+  // Reclaim any overdue holds for this event on-demand before allocating new capacity
+  const hasExpired = await Booking.exists({
+    event: eventId,
+    status: 'PENDING_PAYMENT',
+    holdExpiresAt: { $lte: new Date() }
+  });
+  if (hasExpired) {
+    await cleanupExpiredHolds({ eventId });
   }
 
   const holdTtlMinutes = parseInt(process.env.HOLD_TTL_MINUTES, 10) || 10;
@@ -35,6 +36,15 @@ async function createBookingHold(userId, { eventId, items }) {
 
   try {
     await session.withTransaction(async () => {
+      const event = await Event.findById(eventId).session(session);
+      if (!event || event.status !== 'published') {
+        throw new AppError('Event not found or not currently open for bookings', 404);
+      }
+
+      if (new Date(event.startsAt) <= new Date()) {
+        throw new AppError('Cannot book tickets for an event that has already started or ended', 400);
+      }
+
       const snapshotItems = [];
       let totalAmount = 0;
 
@@ -135,41 +145,46 @@ async function cancelBookingHold(bookingId, userId) {
     throw new AppError('Invalid booking ID', 400);
   }
 
-  const booking = await Booking.findById(bookingId);
-  if (!booking) {
-    throw new AppError('Booking not found', 404);
-  }
-
-  if (booking.user.toString() !== userId.toString()) {
-    throw new AppError('Forbidden: You can only cancel your own bookings', 403);
-  }
-
-  if (booking.status !== 'PENDING_PAYMENT') {
-    throw new AppError(`Cannot cancel a booking with status ${booking.status}`, 400);
-  }
-
   const session = await mongoose.startSession();
+  let cancelledBooking;
   try {
     await session.withTransaction(async () => {
-      // Release held capacity back to inventory
-      for (const item of booking.items) {
-        await TicketType.findByIdAndUpdate(
-          item.ticketType,
-          {
-            $inc: { reservedCount: -item.quantity }
-          },
-          { session }
-        );
+      const claimed = await Booking.findOneAndUpdate(
+        { _id: bookingId, user: userId, status: 'PENDING_PAYMENT' },
+        { $set: { status: 'CANCELLED' } },
+        { session, returnDocument: 'after' }
+      );
+
+      if (!claimed) {
+        const existing = await Booking.findById(bookingId).session(session);
+        if (!existing) {
+          throw new AppError('Booking not found', 404);
+        }
+        if (existing.user.toString() !== userId.toString()) {
+          throw new AppError('Forbidden: You can only cancel your own bookings', 403);
+        }
+        throw new AppError(`Cannot cancel a booking with status ${existing.status}`, 400);
       }
 
-      booking.status = 'CANCELLED';
-      await booking.save({ session });
+      // Atomically release held capacity back to inventory (guards against negative reservedCount)
+      for (const item of claimed.items) {
+        const updatedTier = await TicketType.findOneAndUpdate(
+          { _id: item.ticketType, reservedCount: { $gte: item.quantity } },
+          { $inc: { reservedCount: -item.quantity } },
+          { session }
+        );
+        if (!updatedTier) {
+          throw new AppError('Inventory state mismatch while releasing booking hold', 409);
+        }
+      }
+
+      cancelledBooking = claimed;
     });
   } finally {
     await session.endSession();
   }
 
-  return booking;
+  return cancelledBooking;
 }
 
 // 3. Confirm booking (transition PENDING_PAYMENT -> CONFIRMED, reservedCount -> soldCount)
@@ -178,88 +193,122 @@ async function confirmBookingPayment(bookingId, paymentId = null, existingSessio
     throw new AppError('Invalid booking ID', 400);
   }
 
-  const query = Booking.findById(bookingId);
-  if (existingSession) query.session(existingSession);
-  const booking = await query;
-
-  if (!booking) {
-    throw new AppError('Booking not found', 404);
-  }
-
-  if (booking.status === 'CONFIRMED') {
-    return booking;
-  }
-
-  if (booking.status !== 'PENDING_PAYMENT') {
-    throw new AppError(`Cannot confirm payment for a booking with status "${booking.status}"`, 400);
-  }
-
-  if (booking.holdExpiresAt < new Date()) {
-    throw new AppError('Booking hold has expired. The inventory has been released.', 400);
-  }
-
   async function executeConfirmation(session) {
-    for (const item of booking.items) {
-      await TicketType.findByIdAndUpdate(
-        item.ticketType,
+    const existing = await Booking.findById(bookingId).session(session);
+    if (!existing) {
+      throw new AppError('Booking not found', 404);
+    }
+
+    if (existing.status === 'CONFIRMED') {
+      if (paymentId && existing.paymentId && existing.paymentId !== paymentId) {
+        throw new AppError('Booking is already confirmed under a different payment', 409);
+      }
+      return existing;
+    }
+
+    if (existing.status !== 'PENDING_PAYMENT') {
+      throw new AppError(`Cannot confirm payment for a booking with status "${existing.status}"`, 400);
+    }
+
+    const event = await Event.findById(existing.event).session(session);
+    if (!event || event.status === 'cancelled') {
+      throw new AppError('Cannot confirm payment for a cancelled event', 400);
+    }
+
+    const now = new Date();
+    if (existing.holdExpiresAt < now) {
+      throw new AppError('Booking hold has expired. The inventory has been released.', 400);
+    }
+
+    const confirmed = await Booking.findOneAndUpdate(
+      { _id: bookingId, status: 'PENDING_PAYMENT', holdExpiresAt: { $gte: now } },
+      { $set: { status: 'CONFIRMED', paymentId: paymentId || `pay_sim_${Date.now()}` } },
+      { session, returnDocument: 'after' }
+    );
+
+    if (!confirmed) {
+      throw new AppError('Booking hold could not be confirmed due to a concurrent state change', 409);
+    }
+
+    for (const item of confirmed.items) {
+      const updatedTier = await TicketType.findOneAndUpdate(
+        { _id: item.ticketType, reservedCount: { $gte: item.quantity } },
         {
           $inc: {
             reservedCount: -item.quantity, // release hold
-            soldCount: item.quantity      // convert to permanently sold
+            soldCount: item.quantity       // convert to permanently sold
           }
         },
         { session }
       );
+      if (!updatedTier) {
+        throw new AppError('Inventory state mismatch while confirming booking', 409);
+      }
     }
 
-    booking.status = 'CONFIRMED';
-    booking.paymentId = paymentId || `pay_sim_${Date.now()}`;
-    await booking.save({ session });
+    return confirmed;
   }
 
   if (existingSession) {
-    await executeConfirmation(existingSession);
-  } else {
-    const session = await mongoose.startSession();
-    try {
-      await session.withTransaction(async () => {
-        await executeConfirmation(session);
-      });
-    } finally {
-      await session.endSession();
-    }
+    return executeConfirmation(existingSession);
   }
 
-  return booking;
+  const session = await mongoose.startSession();
+  let confirmedBooking;
+  try {
+    await session.withTransaction(async () => {
+      confirmedBooking = await executeConfirmation(session);
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return confirmedBooking;
 }
 
 // 4. Background cleaner job: Releases inventory holds for expired bookings
-async function cleanupExpiredHolds() {
-  const expiredBookings = await Booking.find({
+async function cleanupExpiredHolds({ eventId } = {}) {
+  const filter = {
     status: 'PENDING_PAYMENT',
     holdExpiresAt: { $lte: new Date() }
-  });
+  };
+  if (eventId) {
+    filter.event = eventId;
+  }
+
+  const expiredBookings = await Booking.find(filter);
 
   let expiredCount = 0;
 
   for (const booking of expiredBookings) {
     const session = await mongoose.startSession();
+    let didExpire = false;
     try {
       await session.withTransaction(async () => {
-        for (const item of booking.items) {
-          await TicketType.findByIdAndUpdate(
-            item.ticketType,
-            {
-              $inc: { reservedCount: -item.quantity }
-            },
+        const claimed = await Booking.findOneAndUpdate(
+          {
+            _id: booking._id,
+            status: 'PENDING_PAYMENT',
+            holdExpiresAt: { $lte: new Date() }
+          },
+          { $set: { status: 'EXPIRED' } },
+          { session, returnDocument: 'after' }
+        );
+        if (!claimed) return;
+
+        for (const item of claimed.items) {
+          await TicketType.findOneAndUpdate(
+            { _id: item.ticketType, reservedCount: { $gte: item.quantity } },
+            { $inc: { reservedCount: -item.quantity } },
             { session }
           );
         }
 
-        booking.status = 'EXPIRED';
-        await booking.save({ session });
-        expiredCount++;
+        didExpire = true;
       });
+      if (didExpire) {
+        expiredCount++;
+      }
     } catch (err) {
       console.error(`Failed to expire booking ${booking._id}:`, err.message);
     } finally {

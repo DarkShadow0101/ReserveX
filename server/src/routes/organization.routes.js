@@ -6,7 +6,12 @@ const eventController = require('../controllers/event.controller');
 const { authMiddleware } = require('../middleware/auth.middleware');
 const { requireOrgRole } = require('../middleware/org.middleware');
 const validate = require('../middleware/validate.middleware');
-const { createOrgSchema, addMemberSchema } = require('../validators/organization.validator');
+const {
+  createOrgSchema,
+  addMemberSchema,
+  updateOrgSchema,
+  updateMemberRoleSchema
+} = require('../validators/organization.validator');
 const { createEventSchema } = require('../validators/event.validator');
 
 // Every organization route requires a logged-in user
@@ -31,12 +36,24 @@ router.post(
   eventController.createEvent
 );
 
-// Owner-only member management
+// Owner-only organization settings & member management
+router.patch(
+  '/:id',
+  requireOrgRole('owner'),
+  validate(updateOrgSchema),
+  organizationController.updateOrganization
+);
 router.post(
   '/:id/members',
   requireOrgRole('owner'),
   validate(addMemberSchema),
   organizationController.addMember
+);
+router.patch(
+  '/:id/members/:userId',
+  requireOrgRole('owner'),
+  validate(updateMemberRoleSchema),
+  organizationController.updateMemberRole
 );
 router.delete(
   '/:id/members/:userId',

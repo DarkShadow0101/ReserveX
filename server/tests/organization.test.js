@@ -239,4 +239,83 @@ describe('Organizations & Multi-Tenancy API (/api/organizations)', () => {
       expect(ownersAfter.length).toBe(1);
     });
   });
+
+  describe('Owner RBAC: Role Updates & Org Settings (PATCH)', () => {
+    let rbacOrgId;
+
+    beforeAll(async () => {
+      const orgRes = await request(app)
+        .post('/api/organizations')
+        .set('Authorization', `Bearer ${ownerA.token}`)
+        .send({ name: `RBAC Test Org ${uniqueSuffix}` });
+      rbacOrgId = orgRes.body.data.organization._id;
+      createdOrgIds.push(rbacOrgId);
+    });
+
+    it('should block staff from removing members, updating roles, or editing org settings with 403', async () => {
+      const staffCandidate = await registerTestUser('Temp Staff', 'org-rbac-staff');
+      const addRes = await request(app)
+        .post(`/api/organizations/${rbacOrgId}/members`)
+        .set('Authorization', `Bearer ${ownerA.token}`)
+        .send({ email: staffCandidate.user.email, role: 'staff' });
+      expect(addRes.statusCode).toBe(201);
+
+      const delRes = await request(app)
+        .delete(`/api/organizations/${rbacOrgId}/members/${ownerA.user.id}`)
+        .set('Authorization', `Bearer ${staffCandidate.token}`);
+      expect(delRes.statusCode).toBe(403);
+
+      const patchOrgRes = await request(app)
+        .patch(`/api/organizations/${rbacOrgId}`)
+        .set('Authorization', `Bearer ${staffCandidate.token}`)
+        .send({ name: 'Hijacked Name' });
+      expect(patchOrgRes.statusCode).toBe(403);
+
+      const patchRoleRes = await request(app)
+        .patch(`/api/organizations/${rbacOrgId}/members/${staffCandidate.user.id}`)
+        .set('Authorization', `Bearer ${staffCandidate.token}`)
+        .send({ role: 'owner' });
+      expect(patchRoleRes.statusCode).toBe(403);
+    });
+
+    it('should allow owner to update org settings and change roles with last-owner demotion guard', async () => {
+      const roleUser = await registerTestUser('Role Switch User', 'org-role-switch');
+      const addRes = await request(app)
+        .post(`/api/organizations/${rbacOrgId}/members`)
+        .set('Authorization', `Bearer ${ownerA.token}`)
+        .send({ email: roleUser.user.email, role: 'staff' });
+      expect(addRes.statusCode).toBe(201);
+
+      const orgUpdateRes = await request(app)
+        .patch(`/api/organizations/${rbacOrgId}`)
+        .set('Authorization', `Bearer ${ownerA.token}`)
+        .send({ description: 'Updated org description' });
+      expect(orgUpdateRes.statusCode).toBe(200);
+      expect(orgUpdateRes.body.data.organization.description).toBe('Updated org description');
+
+      // Promote staff -> owner
+      const promoteRes = await request(app)
+        .patch(`/api/organizations/${rbacOrgId}/members/${roleUser.user.id}`)
+        .set('Authorization', `Bearer ${ownerA.token}`)
+        .send({ role: 'owner' });
+      expect(promoteRes.statusCode).toBe(200);
+      expect(promoteRes.body.data.member.role).toBe('owner');
+
+      // Demote owner -> staff (succeeds while ownerA remains)
+      const demoteRes = await request(app)
+        .patch(`/api/organizations/${rbacOrgId}/members/${roleUser.user.id}`)
+        .set('Authorization', `Bearer ${ownerA.token}`)
+        .send({ role: 'staff' });
+      expect(demoteRes.statusCode).toBe(200);
+      expect(demoteRes.body.data.member.role).toBe('staff');
+
+      // Sole owner cannot be demoted
+      const blockDemote = await request(app)
+        .patch(`/api/organizations/${rbacOrgId}/members/${ownerA.user.id}`)
+        .set('Authorization', `Bearer ${ownerA.token}`)
+        .send({ role: 'staff' });
+      expect(blockDemote.statusCode).toBe(400);
+      expect(blockDemote.body.message).toContain('Cannot demote the last owner');
+    });
+  });
 });

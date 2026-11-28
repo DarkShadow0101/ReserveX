@@ -174,7 +174,7 @@ describe('Digital Ticketing & Check-In Validation API (/api/tickets)', () => {
   });
 
   describe('Check-In Validation & Single-Use Enforcement (POST /api/tickets/checkin)', () => {
-    it('should reject forged or corrupted QR tokens with 400', async () => {
+    it('should reject malformed QR tokens with 400', async () => {
       const res = await request(app)
         .post('/api/tickets/checkin')
         .set('Authorization', `Bearer ${staff.token}`)
@@ -182,6 +182,20 @@ describe('Digital Ticketing & Check-In Validation API (/api/tickets)', () => {
 
       expect(res.statusCode).toBe(400);
       expect(res.body.message).toContain('Invalid or corrupted QR token');
+    });
+
+    it('should reject validly structured QR envelope with tampered payload / forged HMAC signature with 400', async () => {
+      const decoded = JSON.parse(Buffer.from(testTicket.qrToken, 'base64url').toString('utf8'));
+      decoded.payload.ticketNumber = 'TKT-TAMPERED-999';
+      const tamperedToken = Buffer.from(JSON.stringify(decoded)).toString('base64url');
+
+      const res = await request(app)
+        .post('/api/tickets/checkin')
+        .set('Authorization', `Bearer ${staff.token}`)
+        .send({ qrToken: tamperedToken });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body.message).toContain('Forged or invalid ticket QR signature');
     });
 
     it('should block outsider scanner with 403', async () => {
@@ -221,10 +235,48 @@ describe('Digital Ticketing & Check-In Validation API (/api/tickets)', () => {
       expect(res.statusCode).toBe(409);
       expect(res.body.message).toContain('ALREADY been used');
     });
+
+    it('CRITICAL: Simultaneous QR scans at two gates must admit only 1 request and reject the other with 409', async () => {
+      const tickets = await Ticket.find({ booking: booking._id }).sort({ ticketNumber: 1 });
+      const secondTicket = tickets[1];
+      expect(secondTicket.status).toBe('VALID');
+
+      const [scanA, scanB] = await Promise.all([
+        request(app)
+          .post('/api/tickets/checkin')
+          .set('Authorization', `Bearer ${staff.token}`)
+          .send({ qrToken: secondTicket.qrToken }),
+        request(app)
+          .post('/api/tickets/checkin')
+          .set('Authorization', `Bearer ${organizer.token}`)
+          .send({ qrToken: secondTicket.qrToken })
+      ]);
+
+      expect([scanA.statusCode, scanB.statusCode].sort()).toEqual([200, 409]);
+
+      const dbTicket = await Ticket.findById(secondTicket._id);
+      expect(dbTicket.status).toBe('USED');
+      expect(dbTicket.duplicateScanAttempts).toBe(1);
+      expect(dbTicket.lastDuplicateScanAt).not.toBeNull();
+    });
   });
 
   describe('Organizer Ticket Management (GET /api/events/:id/tickets)', () => {
-    it('should allow organizer to list all tickets for an event with attendance status', async () => {
+    it('should block cross-organization user from listing event tickets with 403', async () => {
+      const otherOrgUser = await registerTestUser('Other Org Scanner', 'tkt-other-org');
+      const otherOrgRes = await request(app)
+        .post('/api/organizations')
+        .set('Authorization', `Bearer ${otherOrgUser.token}`)
+        .send({ name: `Other Ticket Org ${uniqueSuffix}` });
+      createdOrgIds.push(otherOrgRes.body.data.organization._id);
+
+      const res = await request(app)
+        .get(`/api/events/${eventId}/tickets`)
+        .set('Authorization', `Bearer ${otherOrgUser.token}`);
+      expect(res.statusCode).toBe(403);
+    });
+
+    it('should allow organizer to list all tickets for an event without leaking raw qrToken', async () => {
       const res = await request(app)
         .get(`/api/events/${eventId}/tickets`)
         .set('Authorization', `Bearer ${organizer.token}`);
@@ -232,9 +284,10 @@ describe('Digital Ticketing & Check-In Validation API (/api/tickets)', () => {
       expect(res.statusCode).toBe(200);
       expect(Array.isArray(res.body.data.tickets)).toBe(true);
       expect(res.body.data.tickets.length).toBe(2);
+      expect(res.body.data.tickets.every((t) => t.qrToken === undefined)).toBe(true);
 
       const usedCount = res.body.data.tickets.filter((t) => t.status === 'USED').length;
-      expect(usedCount).toBe(1); // One was checked in above!
+      expect(usedCount).toBe(2);
     });
   });
 });

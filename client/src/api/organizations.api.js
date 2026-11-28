@@ -13,12 +13,20 @@ export const organizationsApi = {
     const res = await apiClient.get(`/organizations/${id}`);
     return res.data;
   },
+  updateOrganization: async (id, data) => {
+    const res = await apiClient.patch(`/organizations/${id}`, data);
+    return res.data;
+  },
   getMembers: async (id) => {
     const res = await apiClient.get(`/organizations/${id}/members`);
     return res.data;
   },
   addMember: async (id, memberData) => {
     const res = await apiClient.post(`/organizations/${id}/members`, memberData);
+    return res.data;
+  },
+  updateMemberRole: async (id, userId, role) => {
+    const res = await apiClient.patch(`/organizations/${id}/members/${userId}`, { role });
     return res.data;
   },
   removeMember: async (id, userId) => {

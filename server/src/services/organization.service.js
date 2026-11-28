@@ -234,11 +234,100 @@ async function removeMember(orgId, targetUserId) {
   }
 }
 
+// Update organization profile settings (owner-only at route layer)
+async function updateOrganization(orgId, { name, description }) {
+  const updates = {};
+  if (name !== undefined) updates.name = name;
+  if (description !== undefined) updates.description = description;
+
+  const organization = await Organization.findByIdAndUpdate(
+    orgId,
+    { $set: updates },
+    { returnDocument: 'after', runValidators: true }
+  );
+  if (!organization) {
+    throw new AppError('Organization not found', 404);
+  }
+  return organization;
+}
+
+// Update member role with atomic last-owner protection
+async function updateMemberRole(orgId, targetUserId, newRole) {
+  if (!mongoose.Types.ObjectId.isValid(targetUserId)) {
+    throw new AppError('Invalid user ID', 400);
+  }
+
+  const session = await mongoose.startSession();
+  let updatedMember;
+  try {
+    await session.withTransaction(async () => {
+      const targetMembership = await Membership.findOne({
+        user: targetUserId,
+        organization: orgId
+      })
+        .populate('user', 'fullName email')
+        .session(session);
+
+      if (!targetMembership) {
+        throw new AppError('Member not found in this organization', 404);
+      }
+
+      if (targetMembership.role === newRole) {
+        updatedMember = targetMembership;
+        return;
+      }
+
+      if (targetMembership.role === 'owner' && newRole === 'staff') {
+        const org = await Organization.findById(orgId).session(session);
+        if (!org) throw new AppError('Organization not found', 404);
+
+        if (org.ownerCount == null) {
+          org.ownerCount = await Membership.countDocuments({
+            organization: orgId,
+            role: 'owner'
+          }).session(session);
+          await org.save({ session });
+        }
+
+        const decremented = await Organization.findOneAndUpdate(
+          { _id: orgId, ownerCount: { $gt: 1 } },
+          { $inc: { ownerCount: -1 } },
+          { session, returnDocument: 'after' }
+        );
+        if (!decremented) {
+          throw new AppError('Cannot demote the last owner of an organization', 400);
+        }
+      } else if (targetMembership.role === 'staff' && newRole === 'owner') {
+        await Organization.findByIdAndUpdate(
+          orgId,
+          { $inc: { ownerCount: 1 } },
+          { session }
+        );
+      }
+
+      targetMembership.role = newRole;
+      await targetMembership.save({ session });
+      updatedMember = targetMembership;
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return {
+    id: updatedMember._id,
+    user: updatedMember.user,
+    role: updatedMember.role,
+    joinedAt: updatedMember.createdAt
+  };
+}
+
 module.exports = {
   createOrganization,
   getMyOrganizations,
   getOrganizationById,
+  updateOrganization,
   getMembers,
   addMember,
+  updateMemberRole,
   removeMember
 };

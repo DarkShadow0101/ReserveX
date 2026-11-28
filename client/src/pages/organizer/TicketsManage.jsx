@@ -3,17 +3,15 @@ import { Link } from 'react-router-dom';
 import { organizationsApi } from '../../api/organizations.api';
 import { ticketsApi } from '../../api/tickets.api';
 import { useOrg } from '../../context/OrgContext';
-import { useToast } from '../../context/ToastContext';
 import { formatEventDate } from '../../utils/date';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import SelectDropdown from '../../components/ui/SelectDropdown';
-import { Ticket, Calendar, Copy, Sliders } from 'lucide-react';
+import { Ticket, Calendar, Sliders } from 'lucide-react';
 
 export default function TicketsManage() {
   const { activeOrgId } = useOrg();
-  const { showToast } = useToast();
   const [events, setEvents] = useState([]);
   const [selectedEventId, setSelectedEventId] = useState('');
   const [tickets, setTickets] = useState([]);
@@ -59,16 +57,6 @@ export default function TicketsManage() {
 
     loadTickets();
   }, [selectedEventId]);
-
-  const handleCopyToken = async (qrToken, ticketNumber) => {
-    if (!qrToken) return;
-    try {
-      await navigator.clipboard.writeText(qrToken);
-      showToast(`Copied QR token for ${ticketNumber} — paste in Gate Check-In to test.`);
-    } catch {
-      showToast('Copy failed — select and copy token manually.', 'error');
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -117,7 +105,7 @@ export default function TicketsManage() {
                   <th className="py-3.5 px-6">Ticket Number</th>
                   <th className="py-3.5 px-4">Attendee</th>
                   <th className="py-3.5 px-4">Tier</th>
-                  <th className="py-3.5 px-4">QR Token</th>
+                  <th className="py-3.5 px-4">Checked In By</th>
                   <th className="py-3.5 px-4">Checked In At</th>
                   <th className="py-3.5 px-6 text-right">Status</th>
                 </tr>
@@ -135,21 +123,13 @@ export default function TicketsManage() {
                     <td className="py-4 px-4 font-mono font-bold text-[#FF4D2D]">
                       {t.tierName}
                     </td>
-                    <td className="py-4 px-4 font-mono text-[11px] text-slate-400">
-                      <div className="inline-flex items-center gap-1.5">
-                        <span className="truncate max-w-[110px] inline-block">
-                          {t.qrToken?.substring(0, 16)}...
+                    <td className="py-4 px-4 text-xs text-slate-300">
+                      {t.checkedInBy?.fullName || '—'}
+                      {t.duplicateScanAttempts > 0 && (
+                        <span className="ml-2 font-mono text-[10px] text-amber-300">
+                          ({t.duplicateScanAttempts} dup blocked)
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyToken(t.qrToken, t.ticketNumber)}
-                          title="Copy full signed QR token"
-                          aria-label={`Copy QR token for ${t.ticketNumber}`}
-                          className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      )}
                     </td>
                     <td className="py-4 px-4 font-mono text-slate-400">
                       {t.usedAt ? formatEventDate(t.usedAt, 'dd MMM • hh:mm a') : '—'}

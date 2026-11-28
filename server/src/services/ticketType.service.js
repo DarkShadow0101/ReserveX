@@ -87,39 +87,64 @@ async function getTicketTypesForEvent(eventId, isOrganizer = false) {
   return ticketTypes;
 }
 
-// 3. Update a ticket tier (with capacity guardrail)
+// 3. Update a ticket tier (with atomic capacity guardrail)
 async function updateTicketType(ticketTypeId, userId, updateData) {
-  const { ticketType } = await verifyTicketTypeOrganizerAccess(ticketTypeId, userId);
+  const { ticketType, event } = await verifyTicketTypeOrganizerAccess(ticketTypeId, userId);
 
-  // Critical safety guard: Cannot reduce capacity below tickets already reserved or sold
+  if (event.status === 'cancelled' || event.status === 'completed') {
+    throw new AppError(`Cannot modify ticket tiers of a ${event.status} event`, 400);
+  }
+
+  const updates = {};
+  if (updateData.name !== undefined) updates.name = updateData.name;
+  if (updateData.description !== undefined) updates.description = updateData.description;
+  if (updateData.price !== undefined) updates.price = updateData.price;
+  if (updateData.salesStartsAt !== undefined) {
+    updates.salesStartsAt = updateData.salesStartsAt ? new Date(updateData.salesStartsAt) : undefined;
+  }
+  if (updateData.salesEndsAt !== undefined) {
+    updates.salesEndsAt = updateData.salesEndsAt ? new Date(updateData.salesEndsAt) : undefined;
+  }
+
   if (updateData.totalCapacity !== undefined) {
-    const committedCount = ticketType.reservedCount + ticketType.soldCount;
-    if (updateData.totalCapacity < committedCount) {
+    updates.totalCapacity = updateData.totalCapacity;
+
+    // Atomic conditional update: only reduce capacity if new totalCapacity >= reservedCount + soldCount
+    const updated = await TicketType.findOneAndUpdate(
+      {
+        _id: ticketTypeId,
+        $expr: {
+          $gte: [updateData.totalCapacity, { $add: ['$reservedCount', '$soldCount'] }]
+        }
+      },
+      { $set: updates },
+      { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!updated) {
+      const latest = await TicketType.findById(ticketTypeId);
+      const committedCount = latest.reservedCount + latest.soldCount;
       throw new AppError(
-        `Cannot reduce total capacity to ${updateData.totalCapacity}. There are already ${committedCount} tickets committed (${ticketType.reservedCount} reserved, ${ticketType.soldCount} sold).`,
+        `Cannot reduce total capacity to ${updateData.totalCapacity}. There are already ${committedCount} tickets committed (${latest.reservedCount} reserved, ${latest.soldCount} sold).`,
         400
       );
     }
-    ticketType.totalCapacity = updateData.totalCapacity;
+
+    return updated;
   }
 
-  if (updateData.name !== undefined) ticketType.name = updateData.name;
-  if (updateData.description !== undefined) ticketType.description = updateData.description;
-  if (updateData.price !== undefined) ticketType.price = updateData.price;
-  if (updateData.salesStartsAt !== undefined) {
-    ticketType.salesStartsAt = updateData.salesStartsAt ? new Date(updateData.salesStartsAt) : undefined;
-  }
-  if (updateData.salesEndsAt !== undefined) {
-    ticketType.salesEndsAt = updateData.salesEndsAt ? new Date(updateData.salesEndsAt) : undefined;
-  }
-
+  Object.assign(ticketType, updates);
   await ticketType.save();
   return ticketType;
 }
 
 // 4. Toggle active/inactive status of a ticket tier
 async function toggleTicketTypeStatus(ticketTypeId, userId) {
-  const { ticketType } = await verifyTicketTypeOrganizerAccess(ticketTypeId, userId);
+  const { ticketType, event } = await verifyTicketTypeOrganizerAccess(ticketTypeId, userId);
+
+  if (event.status === 'cancelled' || event.status === 'completed') {
+    throw new AppError(`Cannot toggle ticket tiers of a ${event.status} event`, 400);
+  }
 
   ticketType.isActive = !ticketType.isActive;
   await ticketType.save();

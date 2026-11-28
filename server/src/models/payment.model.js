@@ -49,6 +49,22 @@ const paymentSchema = new mongoose.Schema(
     failureReason: {
       type: String,
       default: null
+    },
+    refundId: {
+      type: String,
+      default: null
+    },
+    refundAmount: {
+      type: Number,
+      default: null
+    },
+    refundedAt: {
+      type: Date,
+      default: null
+    },
+    refundReason: {
+      type: String,
+      default: null
     }
   },
   {
@@ -57,6 +73,30 @@ const paymentSchema = new mongoose.Schema(
 );
 
 paymentSchema.index({ user: 1, createdAt: -1 });
+paymentSchema.index(
+  { booking: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'CREATED' },
+    name: 'uniq_created_booking_payment'
+  }
+);
+paymentSchema.index(
+  { booking: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'CAPTURED' },
+    name: 'uniq_captured_booking_payment'
+  }
+);
+paymentSchema.index(
+  { razorpayPaymentId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { razorpayPaymentId: { $type: 'string' } },
+    name: 'uniq_razorpay_payment_id'
+  }
+);
 
 const Payment = mongoose.model('Payment', paymentSchema);
 

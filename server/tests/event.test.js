@@ -9,6 +9,10 @@ const User = require('../src/models/user.model');
 const Organization = require('../src/models/organization.model');
 const Membership = require('../src/models/membership.model');
 const Event = require('../src/models/event.model');
+const TicketType = require('../src/models/ticketType.model');
+const Booking = require('../src/models/booking.model');
+const Payment = require('../src/models/payment.model');
+const Ticket = require('../src/models/ticket.model');
 
 jest.setTimeout(25000);
 
@@ -25,6 +29,8 @@ describe('Event Management API (/api/events & /api/organizations/:id/events)', (
   const createdUserIds = [];
   const createdOrgIds = [];
   const createdEventIds = [];
+  const createdTierIds = [];
+  const createdBookingIds = [];
 
   async function registerTestUser(name, prefix) {
     const res = await request(app).post('/api/auth/register').send({
@@ -70,6 +76,14 @@ describe('Event Management API (/api/events & /api/organizations/:id/events)', (
 
   afterAll(async () => {
     // Scoped cleanup
+    if (createdBookingIds.length > 0) {
+      await Ticket.deleteMany({ booking: { $in: createdBookingIds } });
+      await Payment.deleteMany({ booking: { $in: createdBookingIds } });
+      await Booking.deleteMany({ _id: { $in: createdBookingIds } });
+    }
+    if (createdTierIds.length > 0) {
+      await TicketType.deleteMany({ _id: { $in: createdTierIds } });
+    }
     if (createdEventIds.length > 0) {
       await Event.deleteMany({ _id: { $in: createdEventIds } });
     }
@@ -285,6 +299,112 @@ describe('Event Management API (/api/events & /api/organizations/:id/events)', (
 
       expect(publishRes.statusCode).toBe(400);
       expect(publishRes.body.message).toContain('Cannot publish a cancelled event');
+    });
+
+    it('should block cross-organization organizer from /manage endpoint with 403', async () => {
+      const otherOwner = await registerTestUser('Other Tenant Owner', 'evt-other-tenant');
+      const otherOrgRes = await request(app)
+        .post('/api/organizations')
+        .set('Authorization', `Bearer ${otherOwner.token}`)
+        .send({ name: `Other Tenant ${uniqueSuffix}` });
+      createdOrgIds.push(otherOrgRes.body.data.organization._id);
+
+      const res = await request(app)
+        .get(`/api/events/${draftEventId}/manage`)
+        .set('Authorization', `Bearer ${otherOwner.token}`);
+      expect(res.statusCode).toBe(403);
+    });
+
+    it('should cascade event cancellation to pending holds, paid bookings, tickets, refunds, and block check-in', async () => {
+      // Create & publish fresh event with tier
+      const evRes = await request(app)
+        .post(`/api/organizations/${organizationId}/events`)
+        .set('Authorization', `Bearer ${owner.token}`)
+        .send({
+          title: `Paid Cancel Event ${uniqueSuffix}`,
+          startsAt: '2026-12-26T10:00:00.000Z',
+          endsAt: '2026-12-26T18:00:00.000Z'
+        });
+      const paidEvId = evRes.body.data.event._id;
+      createdEventIds.push(paidEvId);
+
+      await request(app)
+        .patch(`/api/events/${paidEvId}/publish`)
+        .set('Authorization', `Bearer ${owner.token}`);
+
+      const tierRes = await request(app)
+        .post(`/api/events/${paidEvId}/ticket-types`)
+        .set('Authorization', `Bearer ${owner.token}`)
+        .send({ name: 'Paid Tier', price: 30000, totalCapacity: 10 });
+      const paidTierId = tierRes.body.data.ticketType._id;
+      createdTierIds.push(paidTierId);
+
+      // Customer 1: paid booking (confirmed + ticket issued)
+      const cust1 = await registerTestUser('Paid Buyer', 'evt-paid-buyer');
+      const bk1Res = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${cust1.token}`)
+        .send({ eventId: paidEvId, items: [{ ticketTypeId: paidTierId, quantity: 2 }] });
+      const bk1Id = bk1Res.body.data.booking._id;
+      createdBookingIds.push(bk1Id);
+
+      const ordRes = await request(app)
+        .post('/api/payments/create-order')
+        .set('Authorization', `Bearer ${cust1.token}`)
+        .send({ bookingId: bk1Id });
+      const demoRes = await request(app)
+        .post('/api/payments/demo-complete')
+        .set('Authorization', `Bearer ${cust1.token}`)
+        .send({ bookingId: bk1Id, razorpayOrderId: ordRes.body.data.order.orderId });
+      expect(demoRes.statusCode).toBe(200);
+      const issuedTicketToken = demoRes.body.data.tickets[0].qrToken;
+
+      // Customer 2: pending unpaid hold
+      const cust2 = await registerTestUser('Pending Buyer', 'evt-pend-buyer');
+      const bk2Res = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${cust2.token}`)
+        .send({ eventId: paidEvId, items: [{ ticketTypeId: paidTierId, quantity: 3 }] });
+      const bk2Id = bk2Res.body.data.booking._id;
+      createdBookingIds.push(bk2Id);
+
+      // Cancel the event
+      const cancelRes = await request(app)
+        .patch(`/api/events/${paidEvId}/cancel`)
+        .set('Authorization', `Bearer ${owner.token}`);
+      expect(cancelRes.statusCode).toBe(200);
+      expect(cancelRes.body.data.event.status).toBe('cancelled');
+
+      // Verify pending hold cancelled & reserved inventory released
+      const pendingAfter = await Booking.findById(bk2Id);
+      expect(pendingAfter.status).toBe('CANCELLED');
+      const tierAfter = await TicketType.findById(paidTierId);
+      expect(tierAfter.reservedCount).toBe(0);
+      expect(tierAfter.isActive).toBe(false);
+
+      // Verify paid booking refunded & tickets invalidated
+      const paidAfter = await Booking.findById(bk1Id);
+      expect(paidAfter.status).toBe('CANCELLED');
+      const paymentAfter = await Payment.findOne({ booking: bk1Id });
+      expect(paymentAfter.status).toBe('REFUNDED');
+      expect(paymentAfter.refundId).toMatch(/^rfnd_demo_/);
+
+      const ticketsAfter = await Ticket.find({ booking: bk1Id });
+      expect(ticketsAfter.every((t) => t.status === 'CANCELLED')).toBe(true);
+
+      // Verify QR check-in for cancelled event ticket is rejected with 400
+      const checkInRes = await request(app)
+        .post('/api/tickets/checkin')
+        .set('Authorization', `Bearer ${staff.token}`)
+        .send({ qrToken: issuedTicketToken });
+      expect(checkInRes.statusCode).toBe(400);
+
+      // Verify pending buyer cannot create payment order after cancellation
+      const postCancelOrd = await request(app)
+        .post('/api/payments/create-order')
+        .set('Authorization', `Bearer ${cust2.token}`)
+        .send({ bookingId: bk2Id });
+      expect(postCancelOrd.statusCode).toBe(400);
     });
   });
 });
