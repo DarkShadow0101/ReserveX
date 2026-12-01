@@ -1,6 +1,6 @@
 // Central Error Handling Middleware (MUST have 4 parameters: err, req, res, next)
 function errorHandler(err, req, res, next) {
-  let statusCode = err.statusCode || 500;
+  let statusCode = err.statusCode || err.status || 500;
   let message = err.message || 'Internal Server Error';
   let details = err.details || null;
 
@@ -51,11 +51,13 @@ function errorHandler(err, req, res, next) {
 
   // Log unexpected 500 bugs on the server terminal so we can debug them
   if (statusCode === 500) {
-    console.error('UNHANDLED ERROR:', err);
-    // In production, hide internal bug messages so we don't leak DB/code internals
+    // In production, log only safe error summary and hide internal bug messages
     if (process.env.NODE_ENV === 'production') {
+      console.error('UNHANDLED ERROR:', err.name, err.message);
       message = 'Internal Server Error';
       details = null;
+    } else {
+      console.error('UNHANDLED ERROR:', err);
     }
   }
 

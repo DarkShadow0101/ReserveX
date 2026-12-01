@@ -25,6 +25,7 @@ const membershipSchema = new mongoose.Schema(
 
 // Compound unique index: prevents duplicate membership entries for the same user in one org
 membershipSchema.index({ user: 1, organization: 1 }, { unique: true });
+membershipSchema.index({ organization: 1 });
 
 const Membership = mongoose.model('Membership', membershipSchema);
 

@@ -126,7 +126,9 @@ export default function MyBookings() {
                   </span>
                 </div>
 
-                {booking.status === 'PENDING_PAYMENT' && (
+                {booking.status === 'PENDING_PAYMENT' &&
+                  (!booking.holdExpiresAt || new Date(booking.holdExpiresAt) > new Date()) &&
+                  booking.event?.status === 'published' && (
                   <Link to={`/checkout/${booking._id}`}>
                     <Button variant="primary" size="sm" className="bg-[#FF4D2D] hover:bg-[#E63E20] shadow-sm">
                       Complete Payment <ArrowRight className="w-3.5 h-3.5 ml-1" />

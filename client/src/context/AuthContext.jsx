@@ -27,10 +27,13 @@ export function AuthProvider({ children }) {
           localStorage.setItem('reservex_user', JSON.stringify(res.user));
         }
       } catch (err) {
-        // Not logged in or session expired
-        setUser(null);
-        localStorage.removeItem('reservex_user');
-        localStorage.removeItem('reservex_token');
+        // Only clear session if server explicitly rejected auth (401/403), not on transient network errors
+        const status = err?.response?.status;
+        if (status === 401 || status === 403 || !localStorage.getItem('reservex_user')) {
+          setUser(null);
+          localStorage.removeItem('reservex_user');
+          localStorage.removeItem('reservex_token');
+        }
       } finally {
         setLoading(false);
       }

@@ -20,8 +20,8 @@ async function authMiddleware(req, res, next) {
       return next(new AppError('Unauthorized: No token provided', 401));
     }
 
-    // 3. Verify the token (if invalid/expired, jwt.verify throws and errorHandler handles it!)
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    // 3. Verify the token (pin HS256 to prevent algorithm confusion attacks)
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
 
     // 4. Fetch the real user from MongoDB (excluding password)
     const user = await userModel.findById(decoded.UserId || decoded.id).select('-password');

@@ -17,7 +17,8 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: [true, 'Password is required']
+      required: [true, 'Password is required'],
+      select: false
     },
     role: {
       type: String,
@@ -27,7 +28,13 @@ const userSchema = new mongoose.Schema(
   },
   {
     // Automatically adds createdAt and updatedAt fields
-    timestamps: true
+    timestamps: true,
+    toJSON: {
+      transform: (doc, ret) => {
+        delete ret.password;
+        return ret;
+      }
+    }
   }
 );
 

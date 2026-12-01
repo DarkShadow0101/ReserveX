@@ -77,7 +77,7 @@ async function loginUser(req, res, next) {
   try {
     const { email, password } = req.body;
 
-    const user = await userModel.findOne({ email });
+    const user = await userModel.findOne({ email }).select('+password');
     if (!user) {
       return next(new AppError('Invalid Credentials', 401));
     }

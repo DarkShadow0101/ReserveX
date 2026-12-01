@@ -18,17 +18,22 @@ export default function BookingsManage() {
 
   useEffect(() => {
     async function loadEvents() {
-      if (!activeOrgId) return;
+      setSelectedEventId('');
+      setBookings([]);
+      if (!activeOrgId) {
+        setEvents([]);
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
         const res = await organizationsApi.getOrganizationEvents(activeOrgId);
         const list = res.data?.events || [];
         setEvents(list);
-        if (list.length > 0) {
-          setSelectedEventId(list[0]._id);
-        }
+        setSelectedEventId(list.length > 0 ? list[0]._id : '');
       } catch (err) {
         setEvents([]);
+        setSelectedEventId('');
       } finally {
         setLoading(false);
       }

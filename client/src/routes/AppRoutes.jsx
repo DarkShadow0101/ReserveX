@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 
 // Eager shell + landing page for fast first paint
@@ -35,19 +36,89 @@ function RouteLoader() {
   );
 }
 
+function RequireAuth({ children }) {
+  const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return <RouteLoader />;
+  }
+
+  if (!isAuthenticated) {
+    const redirect = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/login?redirect=${redirect}`} replace />;
+  }
+
+  return children;
+}
+
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-[65vh] flex flex-col items-center justify-center p-6 text-center">
+          <h2 className="text-xl font-semibold text-[#F4F4F5] mb-2">Something went wrong</h2>
+          <p className="text-sm text-[#A1A1AA] mb-4">
+            An unexpected error occurred while rendering this page.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 rounded-lg bg-[#6366F1] text-white text-sm font-medium hover:bg-[#5558E6]"
+          >
+            Reload Page
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function AppRoutes() {
   return (
-    <Suspense fallback={<RouteLoader />}>
-      <Routes>
-        {/* Customer Storefront & Public Routes */}
-        <Route element={<CustomerLayout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/events" element={<EventsExplore />} />
-          <Route path="/events/:id" element={<EventDetail />} />
-          <Route path="/checkout/:bookingId" element={<Checkout />} />
-          <Route path="/my-tickets" element={<MyTickets />} />
-          <Route path="/my-bookings" element={<MyBookings />} />
-        </Route>
+    <ErrorBoundary>
+      <Suspense fallback={<RouteLoader />}>
+        <Routes>
+          {/* Customer Storefront & Public Routes */}
+          <Route element={<CustomerLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/events" element={<EventsExplore />} />
+            <Route path="/events/:id" element={<EventDetail />} />
+            <Route
+              path="/checkout/:bookingId"
+              element={
+                <RequireAuth>
+                  <Checkout />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/my-tickets"
+              element={
+                <RequireAuth>
+                  <MyTickets />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/my-bookings"
+              element={
+                <RequireAuth>
+                  <MyBookings />
+                </RequireAuth>
+              }
+            />
+          </Route>
 
         {/* Auth Routes */}
         <Route path="/login" element={<Login />} />
@@ -66,9 +137,10 @@ export default function AppRoutes() {
           <Route path="settings" element={<OrgSettings />} />
         </Route>
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   );
 }

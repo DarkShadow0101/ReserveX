@@ -42,7 +42,12 @@ export default function Dashboard() {
 
   useEffect(() => {
     async function loadDashboardData() {
-      if (!activeOrgId) return;
+      if (!activeOrgId) {
+        setEvents([]);
+        setBookings([]);
+        setLoading(false);
+        return;
+      }
 
       try {
         setLoading(true);

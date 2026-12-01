@@ -1,4 +1,5 @@
 const paymentService = require('../services/payment.service');
+const AppError = require('../utils/errors');
 
 // POST /api/payments/create-order (Customer)
 async function createPaymentOrder(req, res, next) {
@@ -50,10 +51,12 @@ async function handleWebhook(req, res, next) {
   try {
     const signature = req.headers['x-razorpay-signature'];
     const headerEventId = req.headers['x-razorpay-event-id'];
-    const rawBody = req.rawBody || JSON.stringify(req.body);
+    if (!req.rawBody) {
+      return next(new AppError('Missing raw request body for webhook verification', 400));
+    }
 
     const result = await paymentService.handleRazorpayWebhook(
-      rawBody,
+      req.rawBody,
       signature,
       req.body,
       headerEventId

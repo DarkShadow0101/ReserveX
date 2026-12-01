@@ -10,18 +10,22 @@ export function OrgProvider({ children }) {
   const [activeOrg, setActiveOrg] = useState(null);
   const [userRole, setUserRole] = useState(null); // 'owner' | 'staff'
   const [loading, setLoading] = useState(false);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [error, setError] = useState(null);
 
-  const fetchOrganizations = useCallback(async () => {
+  const fetchOrganizations = useCallback(async ({ silent = false } = {}) => {
     if (!user) {
       setOrganizations([]);
       setActiveOrg(null);
       setUserRole(null);
+      setHasLoadedOnce(false);
       return;
     }
 
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
       setError(null);
       const res = await organizationsApi.getMyOrganizations();
       const list = res.data?.organizations || [];
@@ -38,7 +42,9 @@ export function OrgProvider({ children }) {
         } else {
           setActiveOrg(list[0].organization);
           setUserRole(list[0].role);
-          localStorage.setItem('reservex_active_org_id', list[0].organization?._id);
+          if (list[0].organization?._id) {
+            localStorage.setItem('reservex_active_org_id', list[0].organization._id);
+          }
         }
       } else {
         setActiveOrg(null);
@@ -49,6 +55,7 @@ export function OrgProvider({ children }) {
       setError(err.message || 'Failed to load organizations');
     } finally {
       setLoading(false);
+      setHasLoadedOnce(true);
     }
   }, [user]);
 
@@ -80,9 +87,10 @@ export function OrgProvider({ children }) {
         userRole,
         isOwner: userRole === 'owner',
         isStaff: userRole === 'staff' || userRole === 'owner',
-        loading,
+        loading: loading && !hasLoadedOnce,
+        refreshing: loading && hasLoadedOnce,
         error,
-        refreshOrganizations: fetchOrganizations,
+        refreshOrganizations: () => fetchOrganizations({ silent: true }),
         switchOrganization,
         createOrganization
       }}

@@ -164,8 +164,8 @@ export default function MyTickets() {
                       <div className="p-1.5 bg-white/[0.06] border border-white/10 rounded-lg">
                         <QrCode className="w-4 h-4 text-[#10B981]" />
                       </div>
-                      <span className="text-xs text-slate-400 font-mono truncate max-w-[120px]">
-                        {ticket.qrToken?.substring(0, 16)}...
+                      <span className="text-xs text-slate-400 font-mono truncate max-w-[140px]">
+                        {ticket.ticketNumber}
                       </span>
                     </div>
 
@@ -280,14 +280,22 @@ export default function MyTickets() {
 
             {/* Bottom QR Code & Serial Section */}
             <div className={`p-5 text-center space-y-3 ${isDark ? 'bg-[#08090E]' : 'bg-white'}`}>
-              <div className="p-3 bg-[#F4F1EA] rounded-2xl inline-block shadow-lg border border-slate-200/80">
-                <QRCodeSVG
-                  value={selectedTicket.qrToken || 'INVALID_TOKEN'}
-                  size={144}
-                  level="H"
-                  includeMargin={false}
-                />
-              </div>
+              {selectedTicket.status === 'VALID' && selectedTicket.event?.status !== 'cancelled' ? (
+                <div className="p-3 bg-[#F4F1EA] rounded-2xl inline-block shadow-lg border border-slate-200/80">
+                  <QRCodeSVG
+                    value={selectedTicket.qrToken || 'INVALID_TOKEN'}
+                    size={144}
+                    level="H"
+                    includeMargin={false}
+                  />
+                </div>
+              ) : (
+                <div className="py-6 px-4 rounded-2xl bg-white/[0.04] border border-white/10 inline-block">
+                  <p className="text-xs font-mono uppercase tracking-wider text-slate-400">
+                    {selectedTicket.status === 'USED' ? 'Already Checked In' : 'Pass Invalidated'}
+                  </p>
+                </div>
+              )}
 
               <p className="font-mono text-xs text-slate-300 font-semibold tracking-wider">
                 {selectedTicket.ticketNumber}
@@ -297,6 +305,10 @@ export default function MyTickets() {
                 {selectedTicket.event?.status === 'cancelled' || selectedTicket.status === 'CANCELLED' ? (
                   <p className="text-[11px] font-semibold text-rose-400">
                     Event cancelled — this pass is no longer valid for entry.
+                  </p>
+                ) : selectedTicket.status === 'USED' ? (
+                  <p className="text-[11px] font-semibold text-amber-400">
+                    This ticket has already been scanned at the gate.
                   </p>
                 ) : (
                   <>

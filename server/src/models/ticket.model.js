@@ -50,8 +50,7 @@ const ticketSchema = new mongoose.Schema(
     qrToken: {
       type: String,
       required: true,
-      unique: true,
-      index: true
+      unique: true
     },
     status: {
       type: String,

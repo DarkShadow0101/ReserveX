@@ -3,7 +3,9 @@ const mongoose = require('mongoose');
 const Payment = require('../models/payment.model');
 const Booking = require('../models/booking.model');
 const Event = require('../models/event.model');
+const Organization = require('../models/organization.model');
 const TicketType = require('../models/ticketType.model');
+const Ticket = require('../models/ticket.model');
 const WebhookEvent = require('../models/webhookEvent.model');
 const bookingService = require('./booking.service');
 const ticketService = require('./ticket.service');
@@ -47,7 +49,6 @@ function timingSafeHexEqual(actual, expected) {
 function isTransientMongoError(err) {
   return (
     err?.code === 112 ||
-    err?.code === 11000 ||
     (typeof err?.hasErrorLabel === 'function' && err.hasErrorLabel('TransientTransactionError'))
   );
 }
@@ -98,9 +99,14 @@ async function flagBookingForRefund(booking, session) {
  * whose booking is in REFUND_PENDING state. Leaves status REFUND_PENDING if gateway fails.
  */
 async function attemptPaymentRefund(paymentId, reason = 'booking_cancelled') {
-  const payment = await Payment.findById(paymentId);
-  if (!payment || payment.status !== 'CAPTURED' || !payment.razorpayPaymentId) {
-    return payment;
+  // Atomically claim the payment before calling Razorpay to prevent concurrent double refunds
+  const payment = await Payment.findOneAndUpdate(
+    { _id: paymentId, status: 'CAPTURED', razorpayPaymentId: { $ne: null } },
+    { $set: { status: 'REFUND_PENDING', refundReason: reason } },
+    { returnDocument: 'after' }
+  );
+  if (!payment) {
+    return Payment.findById(paymentId);
   }
 
   const isSandboxPayment =
@@ -132,7 +138,7 @@ async function attemptPaymentRefund(paymentId, reason = 'booking_cancelled') {
     try {
       await session.withTransaction(async () => {
         await Payment.findOneAndUpdate(
-          { _id: payment._id, status: 'CAPTURED' },
+          { _id: payment._id, status: 'REFUND_PENDING' },
           {
             $set: {
               status: 'REFUNDED',
@@ -158,13 +164,18 @@ async function attemptPaymentRefund(paymentId, reason = 'booking_cancelled') {
 
     return Payment.findById(payment._id);
   } catch (err) {
-    await Payment.findByIdAndUpdate(payment._id, {
-      $set: {
-        refundReason: reason,
-        failureReason: `Refund pending: ${err?.error?.description || err?.message || 'Gateway error'}`
+    // Release claim back to CAPTURED so reconciliation can retry the refund
+    await Payment.findOneAndUpdate(
+      { _id: payment._id, status: 'REFUND_PENDING' },
+      {
+        $set: {
+          status: 'CAPTURED',
+          refundReason: reason,
+          failureReason: `Refund pending: ${err?.error?.description || err?.message || 'Gateway error'}`
+        }
       }
-    });
-    return payment;
+    );
+    return Payment.findById(payment._id);
   }
 }
 
@@ -340,6 +351,15 @@ async function createPaymentOrder(bookingId, userId) {
   const event = await Event.findById(booking.event);
   if (!event || event.status === 'cancelled') {
     throw new AppError('Cannot create payment for a cancelled event', 400);
+  }
+
+  const org = await Organization.findById(event.organization);
+  if (!org || !org.isActive) {
+    throw new AppError('This organization is currently inactive', 403);
+  }
+
+  if (booking.totalAmount <= 0) {
+    throw new AppError('Free bookings do not require a payment order', 400);
   }
 
   const keyId = process.env.RAZORPAY_KEY_ID || '';
@@ -597,7 +617,7 @@ async function handleRazorpayWebhook(rawBody, signature, eventData, headerEventI
 
     if ((eventType === 'payment.refunded' || eventType === 'refund.processed') && paymentEntity?.id) {
       const refundedPayment = await Payment.findOneAndUpdate(
-        { razorpayPaymentId: paymentEntity.id, status: { $in: ['CAPTURED', 'REFUNDED'] } },
+        { razorpayPaymentId: paymentEntity.id, status: { $in: ['CAPTURED', 'REFUND_PENDING', 'REFUNDED'] } },
         {
           $set: {
             status: 'REFUNDED',
@@ -610,7 +630,11 @@ async function handleRazorpayWebhook(rawBody, signature, eventData, headerEventI
       );
       if (refundedPayment) {
         await Booking.findOneAndUpdate(
-          { _id: refundedPayment.booking, status: 'REFUND_PENDING' },
+          { _id: refundedPayment.booking, status: { $in: ['CONFIRMED', 'REFUND_PENDING'] } },
+          { $set: { status: 'CANCELLED' } }
+        );
+        await Ticket.updateMany(
+          { booking: refundedPayment.booking, status: 'VALID' },
           { $set: { status: 'CANCELLED' } }
         );
       }
@@ -652,7 +676,9 @@ async function reconcilePendingPayments() {
       status: 'CREATED',
       razorpayOrderId: { $not: /^order_test_/ },
       createdAt: { $lte: staleThreshold }
-    }).limit(25);
+    })
+      .sort({ createdAt: 1 })
+      .limit(25);
 
     if (pendingPayments.length > 0) {
       const razorpay = getRazorpayInstance();
@@ -668,6 +694,15 @@ async function reconcilePendingPayments() {
               webhookCurrency: captured.currency
             });
             reconciledCount++;
+          } else {
+            // Close abandoned CREATED payments for expired/cancelled bookings so they don't starve the queue
+            const booking = await Booking.findById(payment.booking).select('status');
+            if (!booking || ['EXPIRED', 'CANCELLED'].includes(booking.status)) {
+              await Payment.findOneAndUpdate(
+                { _id: payment._id, status: 'CREATED' },
+                { $set: { status: 'EXPIRED', failureReason: 'Booking expired or cancelled without payment' } }
+              );
+            }
           }
         } catch (err) {
           console.error(`[reconcile] Order ${payment.razorpayOrderId} check failed:`, err.message);

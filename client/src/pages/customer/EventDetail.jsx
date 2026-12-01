@@ -50,6 +50,10 @@ export default function EventDetail() {
         ]);
 
         const ev = eventRes.data?.event;
+        if (!ev) {
+          setError('Event not found');
+          return;
+        }
         const tiers = ticketsRes.data?.ticketTypes || [];
 
         setEvent(ev);

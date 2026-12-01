@@ -17,6 +17,19 @@ const authLimiter = rateLimit({
   }
 });
 
+// 1b. Registration limiter (do NOT skip successful requests, so attackers cannot register unlimited accounts)
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: () => (isProd() ? 10 : 100),
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: isTest,
+  message: {
+    success: false,
+    message: 'Too many accounts created from this IP. Please try again later.'
+  }
+});
+
 // 2. General API burst limiter across /api/* (skips webhooks so payment callbacks are never throttled)
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
@@ -45,6 +58,7 @@ const bookingLimiter = rateLimit({
 
 module.exports = {
   authLimiter,
+  registerLimiter,
   apiLimiter,
   bookingLimiter
 };

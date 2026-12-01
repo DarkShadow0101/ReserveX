@@ -5,6 +5,7 @@ const Membership = require('../models/membership.model');
 const TicketType = require('../models/ticketType.model');
 const Booking = require('../models/booking.model');
 const Ticket = require('../models/ticket.model');
+const Payment = require('../models/payment.model');
 const paymentService = require('./payment.service');
 const AppError = require('../utils/errors');
 
@@ -135,33 +136,43 @@ async function getPublicEvents({
   const filter = { status: 'published' };
   const andClauses = [];
 
+  // Only show events from active organizations
+  const activeOrgIds = await Organization.find({ isActive: true }).distinct('_id');
   if (organizationId) {
     if (!mongoose.Types.ObjectId.isValid(organizationId)) {
       throw new AppError('Invalid organization ID', 400);
     }
-    filter.organization = organizationId;
+    const isActiveOrg = activeOrgIds.some((id) => id.toString() === organizationId.toString());
+    filter.organization = isActiveOrg ? organizationId : null;
+  } else {
+    filter.organization = { $in: activeOrgIds };
   }
 
-  if (location && location.trim()) {
-    filter.venue = buildLocationRegex(location);
+  const locationStr = typeof location === 'string' ? location.trim() : '';
+  const dateStr = typeof date === 'string' ? date.trim() : '';
+  const searchStr = typeof search === 'string' ? search.trim() : '';
+  const categoryStr = typeof category === 'string' ? category.trim() : '';
+
+  if (locationStr) {
+    filter.venue = buildLocationRegex(locationStr);
   }
 
-  if (date && date.trim()) {
-    const dateRange = buildDateWindow(date.trim().toLowerCase());
+  if (dateStr) {
+    const dateRange = buildDateWindow(dateStr.toLowerCase());
     if (dateRange) {
       filter.startsAt = dateRange;
     }
   }
 
-  if (search && search.trim()) {
-    const searchRegex = new RegExp(escapeRegex(search), 'i');
+  if (searchStr) {
+    const searchRegex = new RegExp(escapeRegex(searchStr), 'i');
     andClauses.push({
       $or: [{ title: searchRegex }, { venue: searchRegex }, { description: searchRegex }]
     });
   }
 
-  if (category && category.trim()) {
-    andClauses.push(buildCategoryClause(category));
+  if (categoryStr) {
+    andClauses.push(buildCategoryClause(categoryStr));
   }
 
   if (andClauses.length === 1) {
@@ -226,9 +237,9 @@ async function getPublicEventById(eventId) {
   const event = await Event.findOne({
     _id: eventId,
     status: 'published'
-  }).populate('organization', 'name slug description');
+  }).populate('organization', 'name slug description isActive');
 
-  if (!event) {
+  if (!event || !event.organization || !event.organization.isActive) {
     throw new AppError('Event not found or not published', 404);
   }
 
@@ -278,8 +289,8 @@ async function publishEvent(eventId, userId) {
     return event;
   }
 
-  if (event.status === 'cancelled') {
-    throw new AppError('Cannot publish a cancelled event', 400);
+  if (event.status === 'cancelled' || event.status === 'completed') {
+    throw new AppError(`Cannot publish a ${event.status} event`, 400);
   }
 
   event.status = 'published';
@@ -293,6 +304,10 @@ async function cancelEvent(eventId, userId) {
 
   if (event.status === 'cancelled') {
     return event;
+  }
+
+  if (event.status === 'completed' || new Date(event.endsAt) < new Date()) {
+    throw new AppError('Cannot cancel an event that has already completed', 400);
   }
 
   const session = await mongoose.startSession();
@@ -340,6 +355,12 @@ async function cancelEvent(eventId, userId) {
             { session }
           );
         }
+
+        await Payment.updateMany(
+          { booking: claimedPending._id, status: 'CREATED' },
+          { $set: { status: 'CANCELLED', failureReason: 'Event cancelled by organizer' } },
+          { session }
+        );
       }
 
       // Transition paid bookings to REFUND_PENDING and invalidate unused tickets

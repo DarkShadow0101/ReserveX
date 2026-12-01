@@ -24,7 +24,10 @@ const ticketTypeSchema = new mongoose.Schema(
       type: Number,
       required: [true, 'Price in paise is required'],
       min: [0, 'Price cannot be negative'],
-      default: 0
+      validate: {
+        validator: Number.isInteger,
+        message: 'Price must be an integer in paise'
+      }
     },
     currency: {
       type: String,
@@ -35,7 +38,11 @@ const ticketTypeSchema = new mongoose.Schema(
     totalCapacity: {
       type: Number,
       required: [true, 'Total capacity is required'],
-      min: [1, 'Capacity must be at least 1']
+      min: [1, 'Capacity must be at least 1'],
+      validate: {
+        validator: Number.isInteger,
+        message: 'Total capacity must be an integer'
+      }
     },
     // Reserved count represents temporary holds currently checked out but not yet paid
     reservedCount: {

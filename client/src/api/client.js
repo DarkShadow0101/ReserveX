@@ -4,6 +4,7 @@ const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
 
 const apiClient = axios.create({
   baseURL,
+  timeout: 15000,
   withCredentials: true, // Crucial for cookie-based authentication
   headers: {
     'Content-Type': 'application/json',
@@ -27,11 +28,9 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Clear local storage if token expired
-      if (localStorage.getItem('reservex_token')) {
-        localStorage.removeItem('reservex_token');
-        localStorage.removeItem('reservex_user');
-      }
+      // Clear local storage if token/session expired
+      localStorage.removeItem('reservex_token');
+      localStorage.removeItem('reservex_user');
     }
     return Promise.reject(error);
   }

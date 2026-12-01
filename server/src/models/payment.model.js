@@ -22,9 +22,7 @@ const paymentSchema = new mongoose.Schema(
     },
     razorpayPaymentId: {
       type: String,
-      default: null,
-      sparse: true,
-      index: true
+      default: null
     },
     razorpaySignature: {
       type: String,
@@ -42,7 +40,7 @@ const paymentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['CREATED', 'CAPTURED', 'FAILED', 'REFUNDED'],
+      enum: ['CREATED', 'CAPTURED', 'FAILED', 'EXPIRED', 'CANCELLED', 'REFUND_PENDING', 'REFUNDED'],
       default: 'CREATED',
       index: true
     },

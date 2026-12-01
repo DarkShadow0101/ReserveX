@@ -15,26 +15,47 @@ import { ticketsApi } from '../../api/tickets.api';
 import { extractErrorMessage } from '../../utils/errors';
 import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
+import { useOrg } from '../../context/OrgContext';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 
 export default function CheckInScanner() {
   const { isDark } = useTheme();
   const { showToast } = useToast();
+  const { activeOrgId } = useOrg();
   const [manualToken, setManualToken] = useState('');
   const [checkingIn, setCheckingIn] = useState(false);
   const [scanResult, setScanResult] = useState(null); // { type: 'success' | 'warning' | 'error', message, ticket }
   const [cameraActive, setCameraActive] = useState(false);
   const scannerRef = useRef(null);
+  const isProcessingRef = useRef(false);
+  const lastScannedRef = useRef({ token: '', time: 0 });
+  const handleProcessTokenRef = useRef(null);
+
+  useEffect(() => {
+    setScanResult(null);
+    setManualToken('');
+  }, [activeOrgId]);
 
   const handleProcessToken = async (tokenString) => {
-    if (!tokenString || checkingIn) return;
+    const trimmed = tokenString?.trim();
+    if (!trimmed || isProcessingRef.current) return;
+
+    // Prevent rapid-fire duplicate scans of the same QR code within 3 seconds
+    if (
+      lastScannedRef.current.token === trimmed &&
+      Date.now() - lastScannedRef.current.time < 3000
+    ) {
+      return;
+    }
 
     try {
+      isProcessingRef.current = true;
+      lastScannedRef.current = { token: trimmed, time: Date.now() };
       setCheckingIn(true);
       setScanResult(null);
 
-      const res = await ticketsApi.checkInTicket(tokenString.trim());
+      const res = await ticketsApi.checkInTicket(trimmed);
       const checkedTicket = res.data?.ticket;
 
       setScanResult({
@@ -62,9 +83,12 @@ export default function CheckInScanner() {
         showToast('Invalid or forged QR token', 'error');
       }
     } finally {
+      isProcessingRef.current = false;
       setCheckingIn(false);
     }
   };
+
+  handleProcessTokenRef.current = handleProcessToken;
 
   const handleManualSubmit = (e) => {
     e.preventDefault();
@@ -86,8 +110,7 @@ export default function CheckInScanner() {
 
       scanner.render(
         (decodedText) => {
-          handleProcessToken(decodedText);
-          // Optional pause on successful scan
+          handleProcessTokenRef.current?.(decodedText);
         },
         (error) => {
           // ignore background frame scan errors

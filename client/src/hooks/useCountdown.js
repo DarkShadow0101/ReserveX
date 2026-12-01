@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react';
 import { formatTimeLeft } from '../utils/date';
 
 export function useCountdown(targetDate) {
+  const targetMs = targetDate ? new Date(targetDate).getTime() : NaN;
+  const isValidTarget = Number.isFinite(targetMs);
+
   const calculateRemaining = () => {
-    if (!targetDate) return 0;
-    const target = new Date(targetDate).getTime();
-    const now = Date.now();
-    const diff = Math.floor((target - now) / 1000);
+    if (!isValidTarget) return 0;
+    const diff = Math.floor((targetMs - Date.now()) / 1000);
     return Math.max(0, diff);
   };
 
@@ -15,7 +16,7 @@ export function useCountdown(targetDate) {
   useEffect(() => {
     setSecondsLeft(calculateRemaining());
 
-    if (!targetDate) return;
+    if (!isValidTarget) return;
 
     const interval = setInterval(() => {
       const remaining = calculateRemaining();
@@ -26,11 +27,11 @@ export function useCountdown(targetDate) {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [targetDate]);
+  }, [targetMs, isValidTarget]);
 
   return {
     secondsLeft,
     formattedTime: formatTimeLeft(secondsLeft),
-    isExpired: secondsLeft <= 0
+    isExpired: isValidTarget && secondsLeft <= 0
   };
 }

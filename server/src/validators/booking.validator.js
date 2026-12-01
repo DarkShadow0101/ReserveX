@@ -26,6 +26,10 @@ const createBookingSchema = {
         (items) => new Set(items.map((item) => item.ticketTypeId)).size === items.length,
         'Duplicate ticket tiers in booking items are not allowed'
       )
+      .refine(
+        (items) => items.reduce((sum, item) => sum + item.quantity, 0) <= 10,
+        'Cannot book more than 10 tickets in total per order'
+      )
   })
 };
 

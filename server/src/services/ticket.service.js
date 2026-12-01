@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const Ticket = require('../models/ticket.model');
 const User = require('../models/user.model');
 const Event = require('../models/event.model');
+const Organization = require('../models/organization.model');
+const Booking = require('../models/booking.model');
 const Membership = require('../models/membership.model');
 const AppError = require('../utils/errors');
 
@@ -131,6 +133,7 @@ async function checkInTicket(qrToken, scannerUserId) {
   const payload = verifyQrToken(qrToken);
 
   const ticket = await Ticket.findOne({ ticketNumber: payload.ticketNumber })
+    .select('+qrToken')
     .populate('event', 'title startsAt endsAt venue status organization');
 
   if (!ticket) {
@@ -158,6 +161,21 @@ async function checkInTicket(qrToken, scannerUserId) {
 
   if (ticket.event.status === 'cancelled') {
     throw new AppError('This event has been cancelled; ticket cannot be used for entry', 400);
+  }
+
+  if (ticket.event.status !== 'published') {
+    throw new AppError('Tickets can only be checked in for published events', 400);
+  }
+
+  const [org, booking] = await Promise.all([
+    Organization.findById(ticket.event.organization).select('isActive'),
+    Booking.findById(ticket.booking).select('status')
+  ]);
+  if (!org || !org.isActive) {
+    throw new AppError('This organization is currently inactive', 403);
+  }
+  if (!booking || ['CANCELLED', 'EXPIRED', 'REFUND_PENDING', 'REFUNDED'].includes(booking.status)) {
+    throw new AppError('Ticket booking is cancelled or refunded', 400);
   }
 
   // Atomic conditional single-use transition (prevents simultaneous gate scan TOCTOU race)
@@ -206,6 +224,7 @@ async function getMyTickets(userId, { eventId } = {}) {
   }
 
   const tickets = await Ticket.find(filter)
+    .select('+qrToken')
     .populate('event', 'title startsAt endsAt venue status')
     .sort({ createdAt: -1 });
 
@@ -219,6 +238,7 @@ async function getTicketById(ticketId, userId) {
   }
 
   const ticket = await Ticket.findById(ticketId)
+    .select('+qrToken')
     .populate('event', 'title startsAt endsAt venue status organization');
 
   if (!ticket) {
@@ -234,6 +254,8 @@ async function getTicketById(ticketId, userId) {
     if (!membership || !['owner', 'staff'].includes(membership.role)) {
       throw new AppError('Forbidden: You do not have permission to view this ticket', 403);
     }
+    // Strip raw qrToken so organizer/staff cannot harvest customer QR tokens
+    ticket.qrToken = undefined;
   }
 
   return ticket;

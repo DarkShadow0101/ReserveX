@@ -20,7 +20,11 @@ export default function EventsManage() {
 
   useEffect(() => {
     async function loadEvents() {
-      if (!activeOrgId) return;
+      if (!activeOrgId) {
+        setEvents([]);
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
         const res = await organizationsApi.getOrganizationEvents(activeOrgId);

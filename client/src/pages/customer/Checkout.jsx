@@ -129,6 +129,8 @@ export default function Checkout() {
                 showToast('Payment verified & QR tickets issued!');
                 setSuccess(true);
                 return;
+              } else {
+                throw new Error(verifyRes.message || 'Payment verification failed');
               }
             } catch (vErr) {
               // Refetch booking status in case webhook confirmed the booking concurrently
@@ -177,8 +179,11 @@ export default function Checkout() {
         });
         rzp.open();
         return;
-      } else {
+      } else if (!import.meta.env.PROD) {
         setSandboxOrder(orderData);
+        setProcessingPayment(false);
+      } else {
+        setError('Payment gateway failed to load. Please disable ad blockers or refresh the page.');
         setProcessingPayment(false);
       }
     } catch (err) {
@@ -282,7 +287,10 @@ export default function Checkout() {
             ? 'This reservation was cancelled and your selected seats were released.'
             : 'The 10-minute checkout window expired and the seats were released.'}
         </p>
-        <Link to={`/events/${booking.event?._id || booking.event}`} className="inline-block pt-2">
+        <Link
+          to={booking?.event ? `/events/${booking.event._id || booking.event}` : '/events'}
+          className="inline-block pt-2"
+        >
           <Button variant="primary" size="md" className="bg-[#FF4D2D] hover:bg-[#E63E20]">
             Reserve Again
           </Button>

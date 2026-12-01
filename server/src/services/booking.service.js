@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const Booking = require('../models/booking.model');
 const TicketType = require('../models/ticketType.model');
 const Event = require('../models/event.model');
+const Organization = require('../models/organization.model');
+const Payment = require('../models/payment.model');
 const Membership = require('../models/membership.model');
 const AppError = require('../utils/errors');
 
@@ -41,6 +43,11 @@ async function createBookingHold(userId, { eventId, items }) {
         throw new AppError('Event not found or not currently open for bookings', 404);
       }
 
+      const org = await Organization.findById(event.organization).session(session);
+      if (!org || !org.isActive) {
+        throw new AppError('This organization is currently inactive', 403);
+      }
+
       if (new Date(event.startsAt) <= new Date()) {
         throw new AppError('Cannot book tickets for an event that has already started or ended', 400);
       }
@@ -48,9 +55,17 @@ async function createBookingHold(userId, { eventId, items }) {
       const snapshotItems = [];
       let totalAmount = 0;
 
-      for (const item of items) {
+      // Sort items by ticketTypeId so concurrent multi-tier bookings acquire locks in a consistent order
+      const sortedItems = [...items].sort((a, b) =>
+        String(a.ticketTypeId).localeCompare(String(b.ticketTypeId))
+      );
+
+      for (const item of sortedItems) {
         if (!mongoose.Types.ObjectId.isValid(item.ticketTypeId)) {
           throw new AppError('Invalid ticket type ID format', 400);
+        }
+        if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+          throw new AppError('Ticket quantity must be a positive integer', 400);
         }
 
         // ATOMIC CONDITIONAL UPDATE:
@@ -81,7 +96,7 @@ async function createBookingHold(userId, { eventId, items }) {
         if (!updatedTier) {
           // Check why the atomic update failed to give a clear error message
           const tier = await TicketType.findById(item.ticketTypeId).session(session);
-          if (!tier || !tier.isActive) {
+          if (!tier || !tier.isActive || tier.event.toString() !== eventId.toString()) {
             throw new AppError('One or more selected ticket tiers are unavailable or inactive', 400);
           }
           const available = Math.max(0, tier.totalCapacity - (tier.reservedCount + tier.soldCount));
@@ -178,6 +193,12 @@ async function cancelBookingHold(bookingId, userId) {
         }
       }
 
+      await Payment.updateMany(
+        { booking: claimed._id, status: 'CREATED' },
+        { $set: { status: 'CANCELLED', failureReason: 'Booking cancelled by customer' } },
+        { session }
+      );
+
       cancelledBooking = claimed;
     });
   } finally {
@@ -220,9 +241,16 @@ async function confirmBookingPayment(bookingId, paymentId = null, existingSessio
       throw new AppError('Booking hold has expired. The inventory has been released.', 400);
     }
 
+    if (!paymentId && existing.totalAmount > 0 && process.env.NODE_ENV === 'production') {
+      throw new AppError('Payment ID is required to confirm paid bookings', 400);
+    }
+
+    const resolvedPaymentId =
+      paymentId || (existing.totalAmount === 0 ? `free_${Date.now()}` : `pay_sim_${Date.now()}`);
+
     const confirmed = await Booking.findOneAndUpdate(
       { _id: bookingId, status: 'PENDING_PAYMENT', holdExpiresAt: { $gte: now } },
-      { $set: { status: 'CONFIRMED', paymentId: paymentId || `pay_sim_${Date.now()}` } },
+      { $set: { status: 'CONFIRMED', paymentId: resolvedPaymentId } },
       { session, returnDocument: 'after' }
     );
 
@@ -276,7 +304,7 @@ async function cleanupExpiredHolds({ eventId } = {}) {
     filter.event = eventId;
   }
 
-  const expiredBookings = await Booking.find(filter);
+  const expiredBookings = await Booking.find(filter).limit(100);
 
   let expiredCount = 0;
 
@@ -297,12 +325,21 @@ async function cleanupExpiredHolds({ eventId } = {}) {
         if (!claimed) return;
 
         for (const item of claimed.items) {
-          await TicketType.findOneAndUpdate(
+          const updatedTier = await TicketType.findOneAndUpdate(
             { _id: item.ticketType, reservedCount: { $gte: item.quantity } },
             { $inc: { reservedCount: -item.quantity } },
             { session }
           );
+          if (!updatedTier) {
+            throw new AppError(`Inventory mismatch while expiring booking ${booking._id}`, 409);
+          }
         }
+
+        await Payment.updateMany(
+          { booking: claimed._id, status: 'CREATED' },
+          { $set: { status: 'EXPIRED', failureReason: 'Booking hold expired' } },
+          { session }
+        );
 
         didExpire = true;
       });

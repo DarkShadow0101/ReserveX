@@ -14,7 +14,14 @@ function validate(schema) {
       }
 
       if (schema.query) {
-        req.query = await schema.query.parseAsync(req.query || {});
+        const parsedQuery = await schema.query.parseAsync(req.query || {});
+        // Express 5 defines req.query as a read-only getter, so define it on the instance
+        Object.defineProperty(req, 'query', {
+          value: parsedQuery,
+          writable: true,
+          enumerable: true,
+          configurable: true
+        });
       }
 
       next();

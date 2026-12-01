@@ -13,7 +13,14 @@ export default function OrganizerLayout() {
   const location = useLocation();
   const { isDark } = useTheme();
   const { user, loading: authLoading, isAuthenticated } = useAuth();
-  const { activeOrg, organizations, loading: orgLoading, createOrganization } = useOrg();
+  const {
+    activeOrg,
+    organizations,
+    loading: orgLoading,
+    error: orgError,
+    refreshOrganizations,
+    createOrganization
+  } = useOrg();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newOrgName, setNewOrgName] = useState('');
@@ -30,7 +37,22 @@ export default function OrganizerLayout() {
 
   // Guard: Must be authenticated
   if (!isAuthenticated) {
-    return <Navigate to="/login?redirect=/organizer" replace />;
+    const redirect = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/login?redirect=${redirect}`} replace />;
+  }
+
+  if (orgError && organizations.length === 0) {
+    return (
+      <div className="min-h-screen bg-[#0D0F14] flex items-center justify-center p-4 text-center">
+        <div className="bg-[#12151E] rounded-2xl p-8 max-w-md w-full border border-white/10 space-y-4">
+          <h2 className="text-xl font-bold text-white">Failed to load organizations</h2>
+          <p className="text-sm text-slate-400">{orgError}</p>
+          <Button type="button" variant="primary" onClick={refreshOrganizations}>
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   // If user has zero organizations yet, prompt them to create one
