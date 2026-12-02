@@ -59,11 +59,14 @@ export default function Button({
     icon: 'p-2 rounded-xl'
   };
 
+  const isSolidColor = ['primary', 'dark', 'danger', 'coral', 'ink', 'sky', 'tangerine', 'ivory'].includes(variant);
+
   return (
     <button
       type={type}
       disabled={disabled || loading}
       onClick={onClick}
+      data-photo-overlay={isSolidColor ? 'true' : undefined}
       className={`${baseStyles} ${isDark ? 'focus-visible:ring-offset-[#060709]' : 'focus-visible:ring-offset-[#F8FAFC]'} ${variants[variant] || variants.primary} ${sizes[size] || sizes.md} ${className}`}
       {...props}
     >

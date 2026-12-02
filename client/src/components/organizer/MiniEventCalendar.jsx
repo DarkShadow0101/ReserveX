@@ -135,6 +135,7 @@ export default function MiniEventCalendar({ events = [], isDemo = false }) {
               key={day}
               type="button"
               onClick={() => setSelectedDay(day)}
+              data-photo-overlay={isSelected ? 'true' : undefined}
               aria-label={`${shortMonth} ${day}${hasEvent ? `: ${eventsByDay[day]}` : ''}`}
               className={`min-w-[34px] min-h-[34px] md:w-8 md:h-8 mx-auto rounded-full flex items-center justify-center transition-colors cursor-pointer ${cls}`}
             >

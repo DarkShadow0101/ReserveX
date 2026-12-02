@@ -79,11 +79,11 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
     <>
       <aside
         data-photo-overlay="true"
-        className={`rx-sidebar fixed md:sticky md:top-3 inset-y-3 left-3 md:inset-auto z-40 w-[238px] md:h-[calc(100vh-1.5rem)] shrink-0 rounded-2xl p-3.5 flex flex-col justify-between transition-transform duration-200 overflow-hidden ${
+        className={`rx-sidebar fixed md:sticky md:top-3 inset-y-3 left-3 md:inset-auto z-40 w-[238px] md:h-auto md:self-start md:max-h-[calc(100vh-1.5rem)] shrink-0 rounded-2xl p-3.5 flex flex-col transition-transform duration-200 overflow-hidden ${
           mobileOpen ? 'translate-x-0' : '-translate-x-[120%] md:translate-x-0'
         }`}
       >
-        <div className="flex flex-col h-full overflow-y-auto overflow-x-hidden rx-sidebar-scroll">
+        <div className="flex flex-col overflow-y-auto overflow-x-hidden rx-sidebar-scroll">
           {/* Brand Logo + Studio tag */}
           <div className="px-0.5 pt-0.5 pb-3.5 flex items-center justify-between gap-2">
             <Logo light={true} className="shrink-0" />
@@ -169,7 +169,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
           </div>
 
           {/* Navigation Links (Page-distinct high-contrast active pills) */}
-          <nav className="space-y-1 flex-1" aria-label="Organizer navigation">
+          <nav className="space-y-1.5" aria-label="Organizer navigation">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -208,13 +208,14 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
           </nav>
 
           {/* Bottom Gate QR Scanner Card + Account Footer */}
-          <div className="mt-4 pt-4 space-y-2.5 shrink-0">
+          <div className="mt-6 pt-3 space-y-2.5 shrink-0">
             <Link
               to="/organizer/check-in"
               onClick={() => onCloseMobile && onCloseMobile()}
               className="rx-lime group block relative rounded-2xl p-3 pt-4 transition-colors"
             >
               <span
+                data-preserve-bg="true"
                 className="absolute -top-3.5 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white border-[3.5px] border-[var(--rx-sidebar)] flex items-center justify-center text-[#14171D] shadow-md transition-transform group-hover:scale-105"
                 aria-hidden="true"
               >

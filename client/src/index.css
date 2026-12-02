@@ -219,6 +219,16 @@ html.light [class~='bg-[#D9381E]'],
 html.light [class~='bg-[#FF4D2D]'],
 html.light [class~='bg-[#D9381E]'] *,
 html.light [class~='bg-[#FF4D2D]'] *,
+html.light [class~='bg-[#181B22]'],
+html.light [class~='bg-[#181B22]'] *,
+html.light [class~='bg-[#0369A1]'],
+html.light [class~='bg-[#0369A1]'] *,
+html.light [class~='bg-[#EA580C]'],
+html.light [class~='bg-[#EA580C]'] *,
+html.light [class*='bg-indigo-500'],
+html.light [class*='bg-indigo-600'],
+html.light [class*='bg-rose-600'],
+html.light [class*='bg-emerald-600'],
 html.light [class~='bg-slate-900'],
 html.light [class~='bg-slate-900'] *,
 html.light [class~='bg-slate-950'],
@@ -633,9 +643,21 @@ html.light .organizer-studio .rx-sidebar .text-slate-400 {
   color: #94a3b8 !important;
 }
 
-html.light .organizer-studio .rx-lime,
-html.light .organizer-studio .rx-lime * {
+.organizer-studio .rx-lime {
   background-color: #d2f45a !important;
+  color: #14171d !important;
+}
+
+.organizer-studio .rx-lime:hover {
+  background-color: #dcf874 !important;
+}
+
+.organizer-studio .rx-lime *:not([data-preserve-bg='true']) {
+  color: #14171d !important;
+}
+
+.organizer-studio .rx-lime [data-preserve-bg='true'] {
+  background-color: #ffffff !important;
   color: #14171d !important;
 }
 

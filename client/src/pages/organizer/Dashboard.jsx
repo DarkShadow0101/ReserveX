@@ -385,6 +385,7 @@ export default function Dashboard() {
                 <Link
                   to="/organizer/events/new"
                   aria-label="Create new event"
+                  data-photo-overlay="true"
                   className={`min-w-[40px] min-h-[40px] md:min-w-[34px] md:min-h-[34px] rounded-full flex items-center justify-center font-bold transition-colors ${
                     isDark
                       ? 'bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#0B0D13]'
@@ -580,6 +581,7 @@ export default function Dashboard() {
               <Link
                 to="/organizer/bookings"
                 aria-label="View all bookings"
+                data-photo-overlay="true"
                 className={`min-w-[40px] min-h-[40px] md:min-w-[30px] md:min-h-[30px] rounded-full flex items-center justify-center font-bold transition-colors ${
                   isDark
                     ? 'bg-[#FB923C] hover:bg-[#FDBA74] text-[#0B0D13]'
