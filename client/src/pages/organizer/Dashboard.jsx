@@ -135,10 +135,12 @@ export default function Dashboard() {
   const realRevenueChartData = (() => {
     if (confirmedBookings.length === 0) return [];
     const byDate = {};
-    confirmedBookings.forEach((bk) => {
-      const label = formatEventDate(bk.createdAt, 'MMM d');
-      byDate[label] = (byDate[label] || 0) + Math.round((bk.totalAmount || 0) / 100);
-    });
+    [...confirmedBookings]
+      .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0))
+      .forEach((bk) => {
+        const label = formatEventDate(bk.createdAt, 'MMM d');
+        byDate[label] = (byDate[label] || 0) + Math.round((bk.totalAmount || 0) / 100);
+      });
     return Object.entries(byDate).map(([period, thisPeriod]) => ({
       period,
       thisPeriod
