@@ -10,8 +10,8 @@ export default function ThemeToggle({ className = '', compact = false }) {
   const { isDark, toggleTheme } = useTheme();
   const { showToast } = useToast();
 
-  const handleToggle = () => {
-    const next = toggleTheme();
+  const handleToggle = (e) => {
+    const next = toggleTheme(e);
     showToast(next === 'light' ? 'Light mode activated' : 'Dark stage mode activated', 'accent');
   };
 

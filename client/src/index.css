@@ -53,7 +53,7 @@
   }
 }
 
-/* Smooth cross-element transition only during active theme switch */
+/* Smooth cross-element transition fallback when View Transitions API is unavailable */
 html.theme-transitioning,
 html.theme-transitioning * {
   transition:
@@ -62,6 +62,21 @@ html.theme-transitioning * {
     border-color 280ms ease,
     box-shadow 300ms ease,
     opacity 260ms ease !important;
+}
+
+/* Native View Transition radial flow from top-right theme toggle */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
 }
 
 /* Custom Scrollbars */
