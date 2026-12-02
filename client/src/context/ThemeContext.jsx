@@ -108,12 +108,23 @@ export function ThemeProvider({ children }) {
                   `circle(0px at ${x}px ${y}px)`,
                   `circle(${endRadius}px at ${x}px ${y}px)`
                 ],
-                opacity: [0.35, 1]
+                opacity: [0.55, 1],
+                filter: ['blur(5px)', 'blur(0px)']
               },
               {
-                duration: 480,
-                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                duration: 300,
+                easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
                 pseudoElement: '::view-transition-new(root)'
+              }
+            );
+            document.documentElement.animate(
+              {
+                filter: ['blur(0px)', 'blur(2px)']
+              },
+              {
+                duration: 300,
+                easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                pseudoElement: '::view-transition-old(root)'
               }
             );
           })
