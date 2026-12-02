@@ -95,7 +95,10 @@ export default function Topbar({ onToggleMobile }) {
             aria-label="Open organizer profile menu"
             aria-expanded={profileOpen}
           >
-            <div className="w-10 h-10 rounded-full bg-[#181B22] border-2 border-[#D2F45A] text-white font-bold flex items-center justify-center text-xs">
+            <div
+              data-photo-overlay="true"
+              className="w-10 h-10 rounded-full bg-[#181B22] border-2 border-[#D2F45A] text-white font-bold flex items-center justify-center text-xs"
+            >
               {initials}
             </div>
           </button>

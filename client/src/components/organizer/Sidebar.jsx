@@ -84,9 +84,9 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
       >
         <div className="flex flex-col h-full overflow-y-auto">
           {/* Brand Logo + Studio tag */}
-          <div className="px-1 pt-0.5 pb-4 flex items-center justify-between gap-2">
-            <Logo light={true} />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-200 bg-white/10 border border-white/10 px-2 py-0.5 rounded-md">
+          <div className="px-0.5 pt-0.5 pb-4 flex items-center justify-between gap-2">
+            <Logo light={true} className="shrink-0" />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-200 bg-white/10 border border-white/10 px-2 py-0.5 rounded-md shrink-0">
               Studio
             </span>
           </div>

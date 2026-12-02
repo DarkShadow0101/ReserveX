@@ -14,7 +14,11 @@ import { useTheme } from '../../context/ThemeContext';
 export default function RevenueChart({ data = [], isDemo = false }) {
   const { isDark } = useTheme();
   const hasData = Array.isArray(data) && data.length > 0;
-  const hasComparison = hasData && data.some((d) => d.lastPeriod !== undefined);
+  const chartData =
+    hasData && data.length === 1
+      ? [{ period: 'Start', thisPeriod: 0 }, data[0]]
+      : data;
+  const hasComparison = hasData && chartData.some((d) => d.lastPeriod !== undefined);
 
   const primaryStroke = isDark ? '#D2F45A' : '#4D7C0F';
   const secondaryStroke = isDark ? '#A78BFA' : '#6347E5';
@@ -74,7 +78,7 @@ export default function RevenueChart({ data = [], isDemo = false }) {
       {hasData ? (
         <div className="h-60 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+            <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorRevenueStudio" x1="0" y1="0" x2="0" y2="1">
                   <stop

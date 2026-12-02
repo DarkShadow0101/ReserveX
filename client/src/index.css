@@ -528,6 +528,11 @@ h1, h2, h3, h4, .font-display {
   --rx-focus: #d2f45a;
   background-color: var(--rx-canvas);
   color: var(--rx-text);
+  font-family: 'Schibsted Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.organizer-studio :is(h1, h2, h3, h4) {
+  font-family: 'Schibsted Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 html.light .organizer-studio {

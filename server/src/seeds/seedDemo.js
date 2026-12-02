@@ -159,6 +159,146 @@ async function upsertDemoUser({ fullName, email, password, role }) {
   return user;
 }
 
+async function seedCatalogForOrg({
+  org,
+  ownerId,
+  staffUser,
+  customerUsers,
+  catalog,
+  bookings,
+  refPrefix = ''
+}) {
+  let createdEvents = 0;
+  let syncedTiers = 0;
+  const eventMap = {};
+  const tierMap = {};
+
+  for (const item of catalog) {
+    const startsAt = addDaysAtHour(item.startOffsetDays, item.startHour);
+    const endsAt = new Date(startsAt.getTime() + item.durationHours * 3600000);
+
+    let event = await Event.findOne({ organization: org._id, title: item.title });
+    if (!event) {
+      event = await Event.create({
+        organization: org._id,
+        title: item.title,
+        description: item.description,
+        venue: item.venue,
+        startsAt,
+        endsAt,
+        status: item.status || 'published',
+        createdBy: ownerId
+      });
+      createdEvents += 1;
+    }
+    eventMap[item.title] = event;
+
+    for (const tier of item.tiers) {
+      let tierDoc = await TicketType.findOne({ event: event._id, name: tier.name });
+      if (!tierDoc) {
+        tierDoc = await TicketType.create({
+          event: event._id,
+          name: tier.name,
+          description: tier.description,
+          price: tier.price,
+          currency: 'INR',
+          totalCapacity: tier.totalCapacity,
+          salesStartsAt: new Date(Date.now() - 86400000 * 14),
+          salesEndsAt: startsAt,
+          isActive: true
+        });
+        syncedTiers += 1;
+      }
+      tierMap[`${item.title}::${tier.name}`] = tierDoc;
+    }
+  }
+
+  let createdBookings = 0;
+  let createdTickets = 0;
+
+  for (const bSpec of bookings) {
+    const eventDoc = eventMap[bSpec.eventTitle];
+    const tierDoc = tierMap[`${bSpec.eventTitle}::${bSpec.tierName}`];
+    const customer = customerUsers[bSpec.customerIdx];
+    if (!eventDoc || !tierDoc || !customer) continue;
+
+    const bookingRef = refPrefix ? bSpec.ref.replace('RX-DEMO-', refPrefix) : bSpec.ref;
+    const existingBooking = await Booking.findOne({ bookingReference: bookingRef });
+    if (existingBooking) continue;
+
+    const createdDate = new Date(Date.now() - bSpec.daysAgo * 86400000);
+    const holdExpiresAt =
+      bSpec.status === 'PENDING_PAYMENT'
+        ? new Date(Date.now() + 3600 * 1000)
+        : createdDate;
+
+    const subtotal = bSpec.qty * tierDoc.price;
+    const booking = await Booking.create({
+      bookingReference: bookingRef,
+      user: customer._id,
+      event: eventDoc._id,
+      items: [
+        {
+          ticketType: tierDoc._id,
+          name: tierDoc.name,
+          quantity: bSpec.qty,
+          pricePerUnit: tierDoc.price,
+          subtotal
+        }
+      ],
+      totalAmount: subtotal,
+      currency: 'INR',
+      status: bSpec.status,
+      holdExpiresAt,
+      paymentId: bSpec.status === 'CONFIRMED' ? `pay_demo_${bookingRef.toLowerCase()}` : null
+    });
+
+    await Booking.updateOne(
+      { _id: booking._id },
+      { $set: { createdAt: createdDate, updatedAt: createdDate } },
+      { timestamps: false }
+    );
+    createdBookings += 1;
+
+    if (bSpec.status === 'CONFIRMED') {
+      await TicketType.updateOne(
+        { _id: tierDoc._id },
+        { $inc: { soldCount: bSpec.qty } }
+      );
+
+      const passCount = Math.min(bSpec.qty, 6);
+      for (let i = 1; i <= passCount; i += 1) {
+        const ticketNumber = `${bookingRef}-T${String(i).padStart(2, '0')}`;
+        const isUsed = i <= bSpec.checkInCount;
+        await Ticket.create({
+          ticketNumber,
+          booking: booking._id,
+          event: eventDoc._id,
+          ticketType: tierDoc._id,
+          tierName: tierDoc.name,
+          customer: customer._id,
+          customerName: customer.fullName,
+          customerEmail: customer.email,
+          qrToken: generateSignedQrToken(ticketNumber, eventDoc._id, booking._id),
+          status: isUsed ? 'USED' : 'VALID',
+          usedAt: isUsed ? new Date(createdDate.getTime() + 3600000) : null,
+          checkedInBy: isUsed ? staffUser._id : null
+        });
+        createdTickets += 1;
+      }
+    } else if (bSpec.status === 'PENDING_PAYMENT') {
+      await TicketType.updateOne(
+        { _id: tierDoc._id },
+        { $inc: { reservedCount: bSpec.qty } }
+      );
+    }
+  }
+
+  console.log(
+    `[seed] Catalog ready (org="${org.name}", createdEvents=${createdEvents}, createdTiers=${syncedTiers}, createdBookings=${createdBookings}, createdTickets=${createdTickets})`
+  );
+}
+
 /** Idempotently seeds realistic organizer data: org, team, events, ticket tiers, bookings, and QR tickets. */
 async function seedDemoCatalog() {
   validateEnv();
@@ -212,136 +352,35 @@ async function seedDemoCatalog() {
     { upsert: true, new: true }
   );
 
-  let createdEvents = 0;
-  let syncedTiers = 0;
-  const eventMap = {};
-  const tierMap = {};
+  await seedCatalogForOrg({
+    org,
+    ownerId: organizerUser._id,
+    staffUser,
+    customerUsers,
+    catalog: DEMO_CATALOG,
+    bookings: SEED_BOOKINGS
+  });
 
-  for (const item of DEMO_CATALOG) {
-    const startsAt = addDaysAtHour(item.startOffsetDays, item.startHour);
-    const endsAt = new Date(startsAt.getTime() + item.durationHours * 3600000);
-
-    let event = await Event.findOne({ organization: org._id, title: item.title });
-    if (!event) {
-      event = await Event.create({
-        organization: org._id,
-        title: item.title,
-        description: item.description,
-        venue: item.venue,
-        startsAt,
-        endsAt,
-        status: item.status || 'published',
-        createdBy: organizerUser._id
-      });
-      createdEvents += 1;
-    }
-    eventMap[item.title] = event;
-
-    for (const tier of item.tiers) {
-      let tierDoc = await TicketType.findOne({ event: event._id, name: tier.name });
-      if (!tierDoc) {
-        tierDoc = await TicketType.create({
-          event: event._id,
-          name: tier.name,
-          description: tier.description,
-          price: tier.price,
-          currency: 'INR',
-          totalCapacity: tier.totalCapacity,
-          salesStartsAt: new Date(Date.now() - 86400000 * 14),
-          salesEndsAt: startsAt,
-          isActive: true
-        });
-        syncedTiers += 1;
-      }
-      tierMap[`${item.title}::${tier.name}`] = tierDoc;
-    }
-  }
-
-  let createdBookings = 0;
-  let createdTickets = 0;
-
-  for (const bSpec of SEED_BOOKINGS) {
-    const eventDoc = eventMap[bSpec.eventTitle];
-    const tierDoc = tierMap[`${bSpec.eventTitle}::${bSpec.tierName}`];
-    const customer = customerUsers[bSpec.customerIdx];
-    if (!eventDoc || !tierDoc || !customer) continue;
-
-    const existingBooking = await Booking.findOne({ bookingReference: bSpec.ref });
-    if (existingBooking) continue;
-
-    const createdDate = new Date(Date.now() - bSpec.daysAgo * 86400000);
-    const holdExpiresAt =
-      bSpec.status === 'PENDING_PAYMENT'
-        ? new Date(Date.now() + 3600 * 1000)
-        : createdDate;
-
-    const subtotal = bSpec.qty * tierDoc.price;
-    const booking = await Booking.create({
-      bookingReference: bSpec.ref,
-      user: customer._id,
-      event: eventDoc._id,
-      items: [
-        {
-          ticketType: tierDoc._id,
-          name: tierDoc.name,
-          quantity: bSpec.qty,
-          pricePerUnit: tierDoc.price,
-          subtotal
-        }
-      ],
-      totalAmount: subtotal,
-      currency: 'INR',
-      status: bSpec.status,
-      holdExpiresAt,
-      paymentId: bSpec.status === 'CONFIRMED' ? `pay_demo_${bSpec.ref.toLowerCase()}` : null
+  // Also enrich existing sample organizer org ("apex") if present so its live dashboard shows full analytics
+  const apexOrg = await Organization.findOne({ slug: 'apex' });
+  if (apexOrg) {
+    await seedCatalogForOrg({
+      org: apexOrg,
+      ownerId: apexOrg.createdBy || organizerUser._id,
+      staffUser,
+      customerUsers,
+      catalog: DEMO_CATALOG.slice(0, 4).concat([DEMO_CATALOG[6]]),
+      bookings: SEED_BOOKINGS.filter((b) =>
+        [
+          'Arijit Singh Symphony Live',
+          'Sunburn Arena Underground',
+          'Midnight Comedy Collective',
+          'Pro Kicks: Mumbai vs Bengaluru Derby'
+        ].includes(b.eventTitle)
+      ),
+      refPrefix: 'RX-APEX-'
     });
-
-    // Backdate createdAt cleanly so the RevenueChart plots across multiple days
-    await Booking.updateOne(
-      { _id: booking._id },
-      { $set: { createdAt: createdDate, updatedAt: createdDate } },
-      { timestamps: false }
-    );
-    createdBookings += 1;
-
-    if (bSpec.status === 'CONFIRMED') {
-      await TicketType.updateOne(
-        { _id: tierDoc._id },
-        { $inc: { soldCount: bSpec.qty } }
-      );
-
-      // Issue up to 6 digital QR passes per demo booking for TicketsManage & CheckInScanner
-      const passCount = Math.min(bSpec.qty, 6);
-      for (let i = 1; i <= passCount; i += 1) {
-        const ticketNumber = `${bSpec.ref}-T${String(i).padStart(2, '0')}`;
-        const isUsed = i <= bSpec.checkInCount;
-        await Ticket.create({
-          ticketNumber,
-          booking: booking._id,
-          event: eventDoc._id,
-          ticketType: tierDoc._id,
-          tierName: tierDoc.name,
-          customer: customer._id,
-          customerName: customer.fullName,
-          customerEmail: customer.email,
-          qrToken: generateSignedQrToken(ticketNumber, eventDoc._id, booking._id),
-          status: isUsed ? 'USED' : 'VALID',
-          usedAt: isUsed ? new Date(createdDate.getTime() + 3600000) : null,
-          checkedInBy: isUsed ? staffUser._id : null
-        });
-        createdTickets += 1;
-      }
-    } else if (bSpec.status === 'PENDING_PAYMENT') {
-      await TicketType.updateOne(
-        { _id: tierDoc._id },
-        { $inc: { reservedCount: bSpec.qty } }
-      );
-    }
   }
-
-  console.log(
-    `[seed] ReserveX demo catalog ready (org="${org.name}", createdEvents=${createdEvents}, createdTiers=${syncedTiers}, createdBookings=${createdBookings}, createdTickets=${createdTickets})`
-  );
 }
 
 seedDemoCatalog()
