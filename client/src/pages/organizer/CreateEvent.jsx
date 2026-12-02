@@ -111,7 +111,7 @@ export default function CreateEvent() {
               placeholder="Describe the lineup, schedule, and gate entry guidelines..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#FF4D2D] focus:ring-1 focus:ring-[#FF4D2D]"
+              className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3.5 text-sm text-white placeholder-slate-500 focus:border-[#5B45D6] focus:ring-1 focus:ring-[#5B45D6]"
             />
           </div>
 

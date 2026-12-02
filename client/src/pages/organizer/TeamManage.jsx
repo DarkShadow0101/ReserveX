@@ -181,7 +181,7 @@ export default function TeamManage() {
                         <div>
                           <p className="font-bold text-white">{u.fullName || 'User'}</p>
                           <span className="text-[10px] text-slate-400 font-mono">
-                            Joined {m.joinedAt ? new Date(m.joinedAt).toLocaleDateString() : '—'}
+                            Joined {m.joinedAt ? new Date(m.joinedAt).toLocaleDateString() : '-'}
                           </span>
                         </div>
                       </td>
@@ -193,7 +193,7 @@ export default function TeamManage() {
                             value={m.role}
                             disabled={updatingRoleUserId === userId}
                             onChange={(e) => handleRoleChange(userId, e.target.value)}
-                            className="bg-[#090A0E] border border-white/15 rounded-lg px-2.5 py-1 text-[11px] font-mono font-bold uppercase text-white focus:outline-none focus:border-[#FF4D2D] cursor-pointer"
+                            className="bg-[#090A0E] border border-white/15 rounded-lg px-2.5 py-1 text-[11px] font-mono font-bold uppercase text-white focus:border-[#5B45D6] cursor-pointer"
                           >
                             <option value="staff">STAFF</option>
                             <option value="owner">OWNER</option>

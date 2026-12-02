@@ -330,7 +330,7 @@ export default function EventDetailManage() {
                 rows={3}
                 value={editDesc}
                 onChange={(e) => setEditDesc(e.target.value)}
-                className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#FF4D2D]"
+                className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3 text-xs text-white focus:border-[#5B45D6]"
               />
             </div>
             <Input

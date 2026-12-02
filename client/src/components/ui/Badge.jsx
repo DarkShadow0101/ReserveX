@@ -11,52 +11,52 @@ export default function Badge({
   const { isDark } = useTheme();
   const resolvedTheme = theme || (isDark ? 'dark' : 'light');
   const lightVariants = {
-    default: 'bg-[#FF4D2D]/10 text-[#E63E20] border-[#FF4D2D]/25',
-    published: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    confirmed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    valid: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    draft: 'bg-amber-50 text-amber-700 border-amber-200',
-    pending: 'bg-amber-50 text-amber-700 border-amber-200',
-    pending_payment: 'bg-amber-50 text-amber-700 border-amber-200',
-    refund_pending: 'bg-amber-50 text-amber-700 border-amber-200',
-    refunded: 'bg-slate-100 text-slate-700 border-slate-200',
-    cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
-    expired: 'bg-slate-100 text-slate-600 border-slate-200',
-    used: 'bg-slate-100 text-slate-600 border-slate-200',
-    neutral: 'bg-slate-100 text-slate-700 border-slate-200',
-    dark: 'bg-[#090A0E] text-white border-white/15'
+    default: 'bg-[#EFEAFF] text-[#5B45D6] border-[#5B45D6]/15',
+    published: 'bg-[#ECFACD] text-[#3F6212] border-[#3F6212]/15',
+    confirmed: 'bg-[#ECFACD] text-[#3F6212] border-[#3F6212]/15',
+    valid: 'bg-[#ECFACD] text-[#3F6212] border-[#3F6212]/15',
+    draft: 'bg-[#FFEAD8] text-[#9A3412] border-[#9A3412]/15',
+    pending: 'bg-[#FFEAD8] text-[#9A3412] border-[#9A3412]/15',
+    pending_payment: 'bg-[#FFEAD8] text-[#9A3412] border-[#9A3412]/15',
+    refund_pending: 'bg-[#FFEAD8] text-[#9A3412] border-[#9A3412]/15',
+    refunded: 'bg-[#F1F3F9] text-[#334155] border-slate-300',
+    cancelled: 'bg-rose-100 text-rose-800 border-rose-200',
+    expired: 'bg-[#F1F3F9] text-[#475569] border-slate-300',
+    used: 'bg-[#EFEAFF] text-[#5B45D6] border-[#5B45D6]/15',
+    neutral: 'bg-[#F1F3F9] text-[#334155] border-slate-300',
+    dark: 'bg-[#181B22] text-white border-white/15'
   };
 
   const darkVariants = {
-    default: 'bg-[#FF4D2D]/15 text-[#FF856D] border-[#FF4D2D]/30',
-    published: 'bg-[#10B981]/15 text-[#34D399] border-[#10B981]/30',
-    confirmed: 'bg-[#10B981]/15 text-[#34D399] border-[#10B981]/30',
-    valid: 'bg-[#10B981]/15 text-[#34D399] border-[#10B981]/30',
-    draft: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
-    pending: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
-    pending_payment: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
-    refund_pending: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
+    default: 'bg-[#A78BFA]/15 text-[#C4B5FD] border-[#A78BFA]/30',
+    published: 'bg-[#D2F45A]/15 text-[#D2F45A] border-[#D2F45A]/30',
+    confirmed: 'bg-[#D2F45A]/15 text-[#D2F45A] border-[#D2F45A]/30',
+    valid: 'bg-[#D2F45A]/15 text-[#D2F45A] border-[#D2F45A]/30',
+    draft: 'bg-[#F59E7A]/15 text-[#FDB294] border-[#F59E7A]/30',
+    pending: 'bg-[#F59E7A]/15 text-[#FDB294] border-[#F59E7A]/30',
+    pending_payment: 'bg-[#F59E7A]/15 text-[#FDB294] border-[#F59E7A]/30',
+    refund_pending: 'bg-[#F59E7A]/15 text-[#FDB294] border-[#F59E7A]/30',
     refunded: 'bg-white/10 text-slate-300 border-white/15',
-    cancelled: 'bg-rose-500/15 text-rose-300 border-rose-400/30',
+    cancelled: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
     expired: 'bg-white/10 text-slate-300 border-white/15',
-    used: 'bg-white/10 text-slate-300 border-white/15',
+    used: 'bg-[#A78BFA]/15 text-[#C4B5FD] border-[#A78BFA]/30',
     neutral: 'bg-white/10 text-slate-300 border-white/15',
     dark: 'bg-[#090A0E] text-white border-white/15'
   };
 
   const dotColors = {
-    published: 'bg-[#10B981]',
-    confirmed: 'bg-[#10B981]',
-    valid: 'bg-[#10B981]',
-    draft: 'bg-amber-400',
-    pending: 'bg-amber-400',
-    pending_payment: 'bg-amber-400',
-    refund_pending: 'bg-amber-400',
+    published: resolvedTheme === 'light' ? 'bg-[#3F6212]' : 'bg-[#D2F45A]',
+    confirmed: resolvedTheme === 'light' ? 'bg-[#3F6212]' : 'bg-[#D2F45A]',
+    valid: resolvedTheme === 'light' ? 'bg-[#3F6212]' : 'bg-[#D2F45A]',
+    draft: resolvedTheme === 'light' ? 'bg-[#9A3412]' : 'bg-[#F59E7A]',
+    pending: resolvedTheme === 'light' ? 'bg-[#9A3412]' : 'bg-[#F59E7A]',
+    pending_payment: resolvedTheme === 'light' ? 'bg-[#9A3412]' : 'bg-[#F59E7A]',
+    refund_pending: resolvedTheme === 'light' ? 'bg-[#9A3412]' : 'bg-[#F59E7A]',
     refunded: 'bg-slate-400',
-    cancelled: 'bg-rose-400',
+    cancelled: resolvedTheme === 'light' ? 'bg-rose-700' : 'bg-rose-400',
     expired: 'bg-slate-400',
-    used: 'bg-slate-400',
-    default: 'bg-[#FF4D2D]',
+    used: resolvedTheme === 'light' ? 'bg-[#5B45D6]' : 'bg-[#C4B5FD]',
+    default: resolvedTheme === 'light' ? 'bg-[#5B45D6]' : 'bg-[#C4B5FD]',
     neutral: 'bg-slate-400',
     dark: 'bg-white'
   };
@@ -68,7 +68,7 @@ export default function Badge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-mono text-[11px] font-semibold border ${v} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${v} ${className}`}
     >
       {dot && <span className={`w-1.5 h-1.5 rounded-full ${d}`} />}
       {children}

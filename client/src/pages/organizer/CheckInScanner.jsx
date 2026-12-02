@@ -180,7 +180,7 @@ export default function CheckInScanner() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-mono text-base font-bold uppercase tracking-wide text-white">
                   {scanResult.type === 'success'
-                    ? 'VALIDATED — ADMIT ATTENDEE'
+                    ? 'VALIDATED: ADMIT ATTENDEE'
                     : scanResult.type === 'warning'
                     ? 'ENTRY REJECTED (ALREADY USED)'
                     : 'INVALID PASS'}
@@ -300,7 +300,7 @@ export default function CheckInScanner() {
                   placeholder="Paste raw signed QR token here..."
                   value={manualToken}
                   onChange={(e) => setManualToken(e.target.value)}
-                  className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-[#FF4D2D]"
+                  className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3 text-xs font-mono text-white placeholder-slate-500 focus:border-[#5B45D6]"
                 />
               </div>
 

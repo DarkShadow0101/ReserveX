@@ -129,7 +129,7 @@ export default function TicketsManage() {
                       {t.tierName}
                     </td>
                     <td className="py-4 px-4 text-xs text-slate-300">
-                      {t.checkedInBy?.fullName || '—'}
+                      {t.checkedInBy?.fullName || '-'}
                       {t.duplicateScanAttempts > 0 && (
                         <span className="ml-2 font-mono text-[10px] text-amber-300">
                           ({t.duplicateScanAttempts} dup blocked)
@@ -137,7 +137,7 @@ export default function TicketsManage() {
                       )}
                     </td>
                     <td className="py-4 px-4 font-mono text-slate-400">
-                      {t.usedAt ? formatEventDate(t.usedAt, 'dd MMM • hh:mm a') : '—'}
+                      {t.usedAt ? formatEventDate(t.usedAt, 'dd MMM, hh:mm a') : '-'}
                     </td>
                     <td className="py-4 px-6 text-right">
                       <Badge variant={t.status} dot={true}>

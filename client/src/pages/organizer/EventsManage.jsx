@@ -75,9 +75,9 @@ export default function EventsManage() {
             <button
               key={st}
               onClick={() => setFilterStatus(st)}
-              className={`px-3.5 py-1.5 rounded-lg font-mono text-xs font-semibold capitalize transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold capitalize transition-colors cursor-pointer ${
                 filterStatus === st
-                  ? 'bg-[#FF4D2D] text-white'
+                  ? 'rx-lime'
                   : 'bg-[#090A0E] text-slate-300 border border-white/10 hover:text-white'
               }`}
             >
@@ -93,7 +93,7 @@ export default function EventsManage() {
             placeholder="Search events..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[#090A0E] border border-white/15 text-xs text-white placeholder-slate-500 rounded-xl pl-9 pr-3 py-2 focus:outline-none focus:border-[#FF4D2D]"
+            className="w-full bg-[#090A0E] border border-white/15 text-xs text-white placeholder-slate-500 rounded-xl pl-9 pr-3 py-2 focus:border-[#5B45D6]"
           />
         </div>
       </div>

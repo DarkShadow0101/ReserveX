@@ -9,40 +9,61 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import { TrendingUp } from 'lucide-react';
-import Card from '../ui/Card';
 import { useTheme } from '../../context/ThemeContext';
 
 export default function RevenueChart({ data = [], isDemo = false }) {
   const { isDark } = useTheme();
   const hasData = Array.isArray(data) && data.length > 0;
+  const hasComparison = hasData && data.some((d) => d.lastPeriod !== undefined);
+
+  const primaryStroke = isDark ? '#D2F45A' : '#4D7C0F';
+  const secondaryStroke = isDark ? '#A78BFA' : '#6347E5';
+  const gridStroke = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E5E7EB';
+  const axisTickColor = isDark ? '#94A3B8' : '#475569';
 
   const formatYAxis = (val) => {
-    if (val >= 100000) return `${(val / 100000).toFixed(1)}L`;
-    if (val >= 1000) return `${(val / 1000).toFixed(0)}k`;
-    return val;
+    if (val >= 100000) return `₹${(val / 100000).toFixed(1)}L`;
+    if (val >= 1000) return `₹${(val / 1000).toFixed(0)}k`;
+    return `₹${val}`;
   };
 
   return (
-    <Card className="p-6 border-white/10 bg-[#12151E] flex flex-col justify-between h-full">
-      <div className="flex items-center justify-between mb-4">
+    <div className="rx-panel-elevated rounded-2xl p-5 flex flex-col justify-between h-full">
+      <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
         <div>
-          <h3 className="text-base font-sans font-bold text-white">Ticket Sales & Revenue</h3>
-          {isDemo && (
-            <span className="font-mono text-[11px] text-amber-300 font-semibold">
-              Sample preview trend
-            </span>
-          )}
+          <h3 className="text-sm sm:text-base font-bold text-[var(--rx-text)]">
+            Ticket Sales &amp; Revenue (INR)
+          </h3>
+          <div className="mt-1 flex items-center gap-2 text-xs text-[var(--rx-muted)]">
+            {isDemo ? (
+              <span
+                className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
+                  isDark ? 'bg-[#D2F45A]/15 text-[#D2F45A]' : 'bg-[#ECFACD] text-[#3F6212]'
+                }`}
+              >
+                Sample trend (Apr vs Mar)
+              </span>
+            ) : (
+              <span>Confirmed payments grouped by booking date</span>
+            )}
+          </div>
         </div>
 
         {hasData && (
-          <div className="flex items-center gap-4 text-xs font-mono">
-            <div className="flex items-center gap-1.5 text-slate-200">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[#FF4D2D]" />
+          <div className="flex items-center gap-4 text-xs font-semibold">
+            <div className="flex items-center gap-1.5 text-[var(--rx-text)]">
+              <span
+                className="w-2.5 h-2.5 rounded-sm shrink-0"
+                style={{ backgroundColor: primaryStroke }}
+              />
               <span>This Period</span>
             </div>
-            {data.some((d) => d.lastPeriod !== undefined) && (
-              <div className="flex items-center gap-1.5 text-slate-400">
-                <span className="w-2.5 h-2.5 rounded-sm bg-slate-500" />
+            {hasComparison && (
+              <div className="flex items-center gap-1.5 text-[var(--rx-muted)]">
+                <span
+                  className="w-2.5 h-2.5 rounded-sm shrink-0"
+                  style={{ backgroundColor: secondaryStroke }}
+                />
                 <span>Last Period</span>
               </div>
             )}
@@ -51,72 +72,98 @@ export default function RevenueChart({ data = [], isDemo = false }) {
       </div>
 
       {hasData ? (
-        <div className="h-64 w-full">
+        <div className="h-60 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
+            <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
               <defs>
-                <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#FF4D2D" stopOpacity={0.34} />
-                  <stop offset="95%" stopColor="#FF4D2D" stopOpacity={0.0} />
+                <linearGradient id="colorRevenueStudio" x1="0" y1="0" x2="0" y2="1">
+                  <stop
+                    offset="5%"
+                    stopColor="#D2F45A"
+                    stopOpacity={isDark ? 0.34 : 0.5}
+                  />
+                  <stop
+                    offset="95%"
+                    stopColor="#D2F45A"
+                    stopOpacity={isDark ? 0.0 : 0.03}
+                  />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#242938' : '#E2E8F0'} />
+              <CartesianGrid strokeDasharray="4 4" vertical={false} stroke={gridStroke} />
               <XAxis
                 dataKey="period"
-                stroke="#64748B"
-                fontSize={11}
+                stroke={axisTickColor}
+                tick={{ fill: axisTickColor, fontSize: 12 }}
                 tickLine={false}
                 axisLine={false}
               />
               <YAxis
-                stroke="#64748B"
-                fontSize={11}
+                stroke={axisTickColor}
+                tick={{ fill: axisTickColor, fontSize: 12 }}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={formatYAxis}
               />
               <Tooltip
-                formatter={(value) => [`₹${Number(value).toLocaleString('en-IN')}`, 'Revenue']}
+                formatter={(value, name) => [
+                  `₹${Number(value).toLocaleString('en-IN')}`,
+                  name === 'lastPeriod' ? 'Last Period' : 'This Period'
+                ]}
                 contentStyle={{
-                  backgroundColor: isDark ? '#090A0E' : '#FFFFFF',
-                  color: isDark ? '#F4F1EA' : '#0F172A',
-                  borderRadius: '10px',
-                  border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(15,23,42,0.12)',
+                  backgroundColor: isDark ? '#0B0D13' : '#181B22',
+                  color: '#FFFFFF',
+                  borderRadius: '12px',
+                  border: isDark
+                    ? '1px solid rgba(210, 244, 90, 0.4)'
+                    : '1px solid rgba(255, 255, 255, 0.14)',
                   fontSize: '12px'
                 }}
-                itemStyle={{ color: isDark ? '#F4F1EA' : '#0F172A' }}
+                labelStyle={{ color: '#D2F45A', fontWeight: 700, marginBottom: '2px' }}
+                itemStyle={{ color: '#F4F5F8' }}
               />
-              <Area
-                type="monotone"
-                dataKey="thisPeriod"
-                stroke="#FF4D2D"
-                strokeWidth={2.5}
-                fillOpacity={1}
-                fill="url(#colorRevenue)"
-              />
-              {data.some((d) => d.lastPeriod !== undefined) && (
+              {hasComparison && (
                 <Area
                   type="monotone"
                   dataKey="lastPeriod"
-                  stroke="#64748B"
-                  strokeWidth={1.75}
-                  strokeDasharray="4 4"
+                  stroke={secondaryStroke}
+                  strokeWidth={2}
+                  strokeDasharray="5 5"
                   fillOpacity={0}
                   fill="transparent"
                 />
               )}
+              <Area
+                type="monotone"
+                dataKey="thisPeriod"
+                stroke={primaryStroke}
+                strokeWidth={2.75}
+                fillOpacity={1}
+                fill="url(#colorRevenueStudio)"
+                activeDot={{
+                  r: 6,
+                  fill: '#D2F45A',
+                  stroke: primaryStroke,
+                  strokeWidth: 2.5
+                }}
+              />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       ) : (
-        <div className="h-64 flex flex-col items-center justify-center text-center bg-[#090A0E] rounded-xl border border-dashed border-white/10 px-6">
-          <TrendingUp className="w-8 h-8 text-slate-600 mb-2" />
-          <p className="text-sm font-semibold text-slate-200">No confirmed revenue yet</p>
-          <p className="text-xs text-slate-400 mt-1 max-w-xs">
-            Confirmed ticket payments for your published events will plot here automatically.
+        <div className="h-60 flex flex-col items-center justify-center text-center bg-[var(--rx-card-subtle)] rounded-xl border border-dashed border-[var(--rx-card-border)] px-6">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center mb-2 ${
+              isDark ? 'bg-[#A78BFA]/15 text-[#C4B5FD]' : 'bg-[#EFEAFF] text-[#5B45D6]'
+            }`}
+          >
+            <TrendingUp className="w-5 h-5" />
+          </div>
+          <p className="text-sm font-bold text-[var(--rx-text)]">No confirmed revenue yet</p>
+          <p className="text-xs text-[var(--rx-muted)] mt-1 max-w-xs">
+            Confirmed ticket payments for your published events plot here automatically.
           </p>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

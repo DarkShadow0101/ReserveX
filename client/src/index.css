@@ -359,3 +359,269 @@ html.light [class~='bg-slate-950'] * {
     opacity: 1 !important;
   }
 }
+
+/* ==========================================================================
+   LIGHTING EFFECT — Mouse-follow glow orbs (inspired by scroll/lighting SaaS aesthetic)
+   ========================================================================== */
+.glow-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  mask-image: radial-gradient(circle, black 60%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle, black 60%, transparent 100%);
+}
+
+.glow-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+  mix-blend-mode: screen;
+  opacity: 0.6;
+  will-change: transform;
+}
+
+.glow-orb--primary {
+  width: 700px;
+  height: 700px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.35), transparent 70%);
+}
+
+.glow-orb--secondary {
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.28), transparent 70%);
+  animation: orb-drift 10s ease-in-out infinite;
+}
+
+.glow-orb--tertiary {
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.22), transparent 70%);
+  animation: orb-drift 12s ease-in-out infinite reverse;
+}
+
+/* Mouse-follow cursor glow */
+.cursor-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.18), transparent 60%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: screen;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.cursor-glow.active {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Scroll-reveal utilities (Intersection Observer driven)
+   ========================================================================== */
+.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal.reveal-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+
+/* ==========================================================================
+   Glass surfaces & gradient text
+   ========================================================================== */
+.glass {
+  background: rgba(16, 18, 25, 0.6);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+}
+
+.glass-card {
+  background: rgba(16, 18, 25, 0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+}
+
+.glass-card:hover {
+  border-color: rgba(99, 102, 241, 0.4);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 30px rgba(99, 102, 241, 0.15);
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 40%, #6366f1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.text-gradient-indigo {
+  background: linear-gradient(135deg, #818cf8 0%, #6366f1 50%, #a855f7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Gradient button shine */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shine::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: 0.6s;
+}
+.btn-shine:hover::before {
+  left: 100%;
+}
+
+/* ==========================================================================
+   Typography refinements
+   ========================================================================== */
+h1, h2, h3, h4, .font-display {
+  letter-spacing: -0.02em;
+}
+
+/* ==========================================================================
+   Organizer Studio Theme System (Light Alabaster & Dark Obsidian + Acid Lime)
+   ========================================================================== */
+.organizer-studio {
+  --rx-canvas: #0b0d13;
+  --rx-sidebar: #12151e;
+  --rx-sidebar-border: rgba(255, 255, 255, 0.08);
+  --rx-card: #141824;
+  --rx-card-subtle: #1b2030;
+  --rx-card-border: rgba(255, 255, 255, 0.1);
+  --rx-elevated-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.55);
+  --rx-divider: rgba(255, 255, 255, 0.09);
+  --rx-text: #f4f5f8;
+  --rx-muted: #94a3b8;
+  --rx-control-bg: #1a1f2e;
+  --rx-control-border: rgba(255, 255, 255, 0.14);
+  --rx-ring-track: #262c3d;
+  --rx-hero-bg: #181c2b;
+  --rx-hero-border: rgba(167, 139, 250, 0.24);
+  --rx-focus: #d2f45a;
+  background-color: var(--rx-canvas);
+  color: var(--rx-text);
+}
+
+html.light .organizer-studio {
+  --rx-canvas: #f6f7fb;
+  --rx-sidebar: #181b22;
+  --rx-sidebar-border: rgba(255, 255, 255, 0.08);
+  --rx-card: #ffffff;
+  --rx-card-subtle: #f1f3f9;
+  --rx-card-border: rgba(22, 25, 34, 0.08);
+  --rx-elevated-shadow: 0 10px 26px -12px rgba(22, 25, 34, 0.11);
+  --rx-divider: #e5e7eb;
+  --rx-text: #161922;
+  --rx-muted: #475569;
+  --rx-control-bg: #ffffff;
+  --rx-control-border: rgba(22, 25, 34, 0.14);
+  --rx-ring-track: #e2e8f0;
+  --rx-hero-bg: #181b22;
+  --rx-hero-border: rgba(255, 255, 255, 0.08);
+  --rx-focus: #5b45d6;
+}
+
+/* Keep Organizer Studio cards crisp and matte (no glass blur bloat) */
+.organizer-studio .glass-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--rx-card);
+  border: 1px solid var(--rx-card-border);
+  box-shadow: none;
+}
+
+.organizer-studio .glass-card:hover {
+  border-color: var(--rx-card-border);
+  box-shadow: none;
+}
+
+.organizer-studio .rx-panel {
+  background-color: var(--rx-card);
+  border: 1px solid var(--rx-card-border);
+}
+
+.organizer-studio .rx-panel-elevated {
+  background-color: var(--rx-card);
+  border: 1px solid var(--rx-card-border);
+  box-shadow: var(--rx-elevated-shadow);
+}
+
+.organizer-studio :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--rx-focus);
+  outline-offset: 2px;
+}
+
+.organizer-studio .rx-sidebar :is(button, a, input, select):focus-visible {
+  outline: 2px solid #d2f45a;
+  outline-offset: 2px;
+}
+
+/* Dark-mode matte card normalization for inner organizer routes */
+html:not(.light) .organizer-studio [class*='bg-[#12151E]'] {
+  background-color: #141824;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html.light .organizer-studio [class*='bg-[#12151E]'] {
+  border-color: rgba(22, 25, 34, 0.08) !important;
+  box-shadow: 0 8px 24px -14px rgba(22, 25, 34, 0.12);
+}
+
+/* Preserve crisp dark sidebar surfaces inside Light Mode */
+html.light .organizer-studio .rx-sidebar,
+html.light .organizer-studio .rx-hero-card {
+  background-color: #181b22 !important;
+  color: #f4f5f8 !important;
+}
+
+html.light .organizer-studio .rx-sidebar .text-white,
+html.light .organizer-studio .rx-hero-card .text-white {
+  color: #ffffff !important;
+}
+
+html.light .organizer-studio .rx-sidebar .text-slate-300,
+html.light .organizer-studio .rx-hero-card .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+
+html.light .organizer-studio .rx-sidebar .text-slate-200 {
+  color: #e2e8f0 !important;
+}
+
+html.light .organizer-studio .rx-sidebar .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+html.light .organizer-studio .rx-lime,
+html.light .organizer-studio .rx-lime * {
+  background-color: #d2f45a !important;
+  color: #14171d !important;
+}
