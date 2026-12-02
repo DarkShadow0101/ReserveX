@@ -81,7 +81,7 @@ export default function OrgSettings() {
       <Card className="p-6 sm:p-8 border-white/10 bg-[#12151E] space-y-6">
         <div className="flex items-start justify-between border-b border-white/10 pb-5">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-xl bg-[#FF4D2D]/15 border border-[#FF4D2D]/30 text-[#FF4D2D] flex items-center justify-center font-mono font-bold text-xl">
+            <div className="w-14 h-14 rounded-xl bg-[#FEF3C7] dark:bg-[#FBBF24]/15 border border-[#B45309]/20 text-[#B45309] dark:text-[#FDE047] flex items-center justify-center font-mono font-bold text-xl">
               {activeOrg.name ? activeOrg.name[0].toUpperCase() : 'O'}
             </div>
             <div>
@@ -129,7 +129,7 @@ export default function OrgSettings() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
               <div>
                 <span className="font-mono text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Your Role</span>
-                <p className="mt-1 font-mono font-bold text-[#FF4D2D] uppercase text-sm">
+                <p className="mt-1 font-mono font-bold text-[#B45309] dark:text-[#FDE047] uppercase text-sm">
                   {userRole}
                 </p>
               </div>

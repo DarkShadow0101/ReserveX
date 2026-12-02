@@ -3,21 +3,21 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { Ticket } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 
-const LIGHT_SLICE_COLORS = ['#4D7C0F', '#6347E5', '#C2410C', '#181B22'];
-const DARK_SLICE_COLORS = ['#D2F45A', '#A78BFA', '#F59E7A', '#94A3B8'];
+const LIGHT_SLICE_COLORS = ['#0284C7', '#EA580C', '#059669', '#D97706'];
+const DARK_SLICE_COLORS = ['#38BDF8', '#FB923C', '#34D399', '#FBBF24'];
 
 const CHIP_CLASSES = {
   light: [
-    'bg-[#ECFACD] text-[#3F6212]',
-    'bg-[#EFEAFF] text-[#5B45D6]',
-    'bg-[#FFEAD8] text-[#9A3412]',
-    'bg-[#F1F3F9] text-[#334155]'
+    'bg-[#E0F2FE] text-[#0369A1]',
+    'bg-[#FFEDD5] text-[#C2410C]',
+    'bg-[#D1FAE5] text-[#047857]',
+    'bg-[#FEF3C7] text-[#B45309]'
   ],
   dark: [
-    'bg-[#D2F45A]/15 text-[#D2F45A]',
-    'bg-[#A78BFA]/15 text-[#C4B5FD]',
-    'bg-[#F59E7A]/15 text-[#FDB294]',
-    'bg-white/10 text-slate-300'
+    'bg-[#38BDF8]/15 text-[#7DD3FC]',
+    'bg-[#FB923C]/15 text-[#FDBA74]',
+    'bg-[#34D399]/15 text-[#6EE7B7]',
+    'bg-[#FBBF24]/15 text-[#FDE047]'
   ]
 };
 
@@ -33,7 +33,7 @@ export default function TicketSalesDonut({ data = [], totalTickets = '0', isDemo
         <h3 className="text-sm sm:text-base font-bold text-[var(--rx-text)]">Sales by Event</h3>
         <span
           className={`text-xs font-bold px-2.5 py-0.5 rounded-full font-mono ${
-            isDark ? 'bg-[#A78BFA]/15 text-[#C4B5FD]' : 'bg-[#EFEAFF] text-[#5B45D6]'
+            isDark ? 'bg-[#FB923C]/15 text-[#FDBA74]' : 'bg-[#FFEDD5] text-[#C2410C]'
           }`}
         >
           {totalTickets} {isDemo ? 'sample' : 'passes'}
@@ -71,7 +71,7 @@ export default function TicketSalesDonut({ data = [], totalTickets = '0', isDemo
                     border: '1px solid rgba(255,255,255,0.14)',
                     fontSize: '12px'
                   }}
-                  itemStyle={{ color: '#D2F45A' }}
+                  itemStyle={{ color: '#7DD3FC' }}
                 />
               </PieChart>
             </ResponsiveContainer>

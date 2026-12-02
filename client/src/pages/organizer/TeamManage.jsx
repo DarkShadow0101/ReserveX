@@ -132,10 +132,10 @@ export default function TeamManage() {
 
         {isOwner && (
           <Button
-            variant="primary"
+            variant="tangerine"
             size="sm"
             onClick={() => setAddModalOpen(true)}
-            className="rounded-xl gap-2 text-xs"
+            className="rounded-full gap-2 text-xs"
           >
             <UserPlus className="w-4 h-4" /> Add Member
           </Button>

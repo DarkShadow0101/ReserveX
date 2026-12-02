@@ -20,8 +20,8 @@ export default function RevenueChart({ data = [], isDemo = false }) {
       : data;
   const hasComparison = hasData && chartData.some((d) => d.lastPeriod !== undefined);
 
-  const primaryStroke = isDark ? '#D2F45A' : '#4D7C0F';
-  const secondaryStroke = isDark ? '#A78BFA' : '#6347E5';
+  const primaryStroke = isDark ? '#38BDF8' : '#0284C7';
+  const secondaryStroke = isDark ? '#FB923C' : '#EA580C';
   const gridStroke = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E5E7EB';
   const axisTickColor = isDark ? '#94A3B8' : '#475569';
 
@@ -42,7 +42,7 @@ export default function RevenueChart({ data = [], isDemo = false }) {
             {isDemo ? (
               <span
                 className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
-                  isDark ? 'bg-[#D2F45A]/15 text-[#D2F45A]' : 'bg-[#ECFACD] text-[#3F6212]'
+                  isDark ? 'bg-[#38BDF8]/15 text-[#7DD3FC]' : 'bg-[#E0F2FE] text-[#0369A1]'
                 }`}
               >
                 Sample trend (Apr vs Mar)
@@ -83,13 +83,13 @@ export default function RevenueChart({ data = [], isDemo = false }) {
                 <linearGradient id="colorRevenueStudio" x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="5%"
-                    stopColor="#D2F45A"
-                    stopOpacity={isDark ? 0.34 : 0.5}
+                    stopColor={primaryStroke}
+                    stopOpacity={isDark ? 0.34 : 0.28}
                   />
                   <stop
                     offset="95%"
-                    stopColor="#D2F45A"
-                    stopOpacity={isDark ? 0.0 : 0.03}
+                    stopColor={primaryStroke}
+                    stopOpacity={0.0}
                   />
                 </linearGradient>
               </defs>
@@ -118,11 +118,11 @@ export default function RevenueChart({ data = [], isDemo = false }) {
                   color: '#FFFFFF',
                   borderRadius: '12px',
                   border: isDark
-                    ? '1px solid rgba(210, 244, 90, 0.4)'
+                    ? '1px solid rgba(56, 189, 248, 0.4)'
                     : '1px solid rgba(255, 255, 255, 0.14)',
                   fontSize: '12px'
                 }}
-                labelStyle={{ color: '#D2F45A', fontWeight: 700, marginBottom: '2px' }}
+                labelStyle={{ color: '#7DD3FC', fontWeight: 700, marginBottom: '2px' }}
                 itemStyle={{ color: '#F4F5F8' }}
               />
               {hasComparison && (
@@ -145,7 +145,7 @@ export default function RevenueChart({ data = [], isDemo = false }) {
                 fill="url(#colorRevenueStudio)"
                 activeDot={{
                   r: 6,
-                  fill: '#D2F45A',
+                  fill: '#FFFFFF',
                   stroke: primaryStroke,
                   strokeWidth: 2.5
                 }}
@@ -157,7 +157,7 @@ export default function RevenueChart({ data = [], isDemo = false }) {
         <div className="h-60 flex flex-col items-center justify-center text-center bg-[var(--rx-card-subtle)] rounded-xl border border-dashed border-[var(--rx-card-border)] px-6">
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center mb-2 ${
-              isDark ? 'bg-[#A78BFA]/15 text-[#C4B5FD]' : 'bg-[#EFEAFF] text-[#5B45D6]'
+              isDark ? 'bg-[#38BDF8]/15 text-[#7DD3FC]' : 'bg-[#E0F2FE] text-[#0369A1]'
             }`}
           >
             <TrendingUp className="w-5 h-5" />

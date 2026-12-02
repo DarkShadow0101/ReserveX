@@ -81,9 +81,9 @@ export default function Topbar({ onToggleMobile }) {
 
         <Link
           to="/organizer/check-in"
-          className="hidden sm:inline-flex items-center gap-2 min-h-[40px] px-3.5 py-1.5 rounded-full bg-[var(--rx-control-bg)] border border-[var(--rx-control-border)] hover:border-[#6347E5] text-xs font-semibold text-[var(--rx-text)] transition-colors"
+          className="hidden sm:inline-flex items-center gap-2 min-h-[40px] px-3.5 py-1.5 rounded-full bg-[var(--rx-control-bg)] border border-[var(--rx-control-border)] hover:border-[#0369A1] text-xs font-semibold text-[var(--rx-text)] transition-colors"
         >
-          <span className="w-2 h-2 rounded-full bg-[#4D7C0F] dark:bg-[#D2F45A]" aria-hidden="true" />
+          <span className="w-2 h-2 rounded-full bg-[#047857] dark:bg-[#6EE7B7]" aria-hidden="true" />
           <span>Gate Scanner</span>
         </Link>
 
@@ -97,7 +97,8 @@ export default function Topbar({ onToggleMobile }) {
           >
             <div
               data-photo-overlay="true"
-              className="w-10 h-10 rounded-full bg-[#181B22] border-2 border-[#D2F45A] text-white font-bold flex items-center justify-center text-xs"
+              data-avatar-badge="true"
+              className="w-10 h-10 rounded-full bg-[#181B22] border-2 border-[#0369A1] dark:border-[#38BDF8] text-white font-bold flex items-center justify-center text-xs"
             >
               {initials}
             </div>
@@ -122,7 +123,7 @@ export default function Topbar({ onToggleMobile }) {
                 to="/"
                 className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-[var(--rx-text)] hover:bg-[var(--rx-card-subtle)]"
               >
-                <ExternalLink className="w-4 h-4 text-[#5B45D6]" /> Customer Storefront
+                <ExternalLink className="w-4 h-4 text-[#0369A1] dark:text-[#38BDF8]" /> Customer Storefront
               </Link>
 
               <div className="border-t border-[var(--rx-divider)] my-1" />

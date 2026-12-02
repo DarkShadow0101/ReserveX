@@ -62,7 +62,7 @@ export default function EventsManage() {
         </div>
 
         <Link to="/organizer/events/new">
-          <Button variant="primary" size="md" className="rounded-xl gap-2">
+          <Button variant="sky" size="md" className="rounded-full gap-2">
             <Plus className="w-4 h-4" /> Create New Event
           </Button>
         </Link>
@@ -77,7 +77,7 @@ export default function EventsManage() {
               onClick={() => setFilterStatus(st)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold capitalize transition-colors cursor-pointer ${
                 filterStatus === st
-                  ? 'rx-lime'
+                  ? 'bg-[#7DD3FC] text-[#14171D]'
                   : 'bg-[#090A0E] text-slate-300 border border-white/10 hover:text-white'
               }`}
             >

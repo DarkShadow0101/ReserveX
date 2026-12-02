@@ -2,28 +2,40 @@ import React from 'react';
 import { useTheme } from '../../context/ThemeContext';
 
 const TONE_MAP = {
-  peach: {
-    lightIcon: 'bg-[#FFEAD8] text-[#9A3412] border-[#9A3412]/15',
-    darkIcon: 'bg-[#F59E7A]/15 text-[#FDB294] border-[#F59E7A]/30',
-    lightChip: 'bg-[#FFEAD8] text-[#9A3412]',
-    darkChip: 'bg-[#F59E7A]/15 text-[#FDB294]'
+  tangerine: {
+    lightIcon: 'bg-[#FFEDD5] text-[#C2410C] border-[#C2410C]/15',
+    darkIcon: 'bg-[#FB923C]/15 text-[#FDBA74] border-[#FB923C]/30',
+    lightChip: 'bg-[#FFEDD5] text-[#C2410C]',
+    darkChip: 'bg-[#FB923C]/15 text-[#FDBA74]'
   },
-  lime: {
-    lightIcon: 'bg-[#ECFACD] text-[#3F6212] border-[#3F6212]/15',
-    darkIcon: 'bg-[#D2F45A]/15 text-[#D2F45A] border-[#D2F45A]/30',
-    lightChip: 'bg-[#ECFACD] text-[#3F6212]',
-    darkChip: 'bg-[#D2F45A]/15 text-[#D2F45A]'
+  mint: {
+    lightIcon: 'bg-[#D1FAE5] text-[#047857] border-[#047857]/15',
+    darkIcon: 'bg-[#34D399]/15 text-[#6EE7B7] border-[#34D399]/30',
+    lightChip: 'bg-[#D1FAE5] text-[#047857]',
+    darkChip: 'bg-[#34D399]/15 text-[#6EE7B7]'
   },
-  lavender: {
-    lightIcon: 'bg-[#EFEAFF] text-[#5B45D6] border-[#5B45D6]/15',
-    darkIcon: 'bg-[#A78BFA]/15 text-[#C4B5FD] border-[#A78BFA]/30',
-    lightChip: 'bg-[#EFEAFF] text-[#5B45D6]',
-    darkChip: 'bg-[#A78BFA]/15 text-[#C4B5FD]'
+  sky: {
+    lightIcon: 'bg-[#E0F2FE] text-[#0369A1] border-[#0369A1]/15',
+    darkIcon: 'bg-[#38BDF8]/15 text-[#7DD3FC] border-[#38BDF8]/30',
+    lightChip: 'bg-[#E0F2FE] text-[#0369A1]',
+    darkChip: 'bg-[#38BDF8]/15 text-[#7DD3FC]'
+  },
+  rose: {
+    lightIcon: 'bg-[#FFE4E6] text-[#BE123C] border-[#BE123C]/15',
+    darkIcon: 'bg-[#FB7185]/15 text-[#FDA4AF] border-[#FB7185]/30',
+    lightChip: 'bg-[#FFE4E6] text-[#BE123C]',
+    darkChip: 'bg-[#FB7185]/15 text-[#FDA4AF]'
+  },
+  amber: {
+    lightIcon: 'bg-[#FEF3C7] text-[#B45309] border-[#B45309]/15',
+    darkIcon: 'bg-[#FBBF24]/15 text-[#FDE047] border-[#FBBF24]/30',
+    lightChip: 'bg-[#FEF3C7] text-[#B45309]',
+    darkChip: 'bg-[#FBBF24]/15 text-[#FDE047]'
   },
   neutral: {
-    lightIcon: 'bg-[#F1F3F9] text-[#334155] border-slate-300/60',
+    lightIcon: 'bg-[#F1F5F9] text-[#334155] border-slate-300/60',
     darkIcon: 'bg-white/[0.08] text-slate-200 border-white/15',
-    lightChip: 'bg-[#F1F3F9] text-[#334155]',
+    lightChip: 'bg-[#F1F5F9] text-[#334155]',
     darkChip: 'bg-white/[0.08] text-slate-300'
   }
 };
@@ -33,13 +45,13 @@ export default function KPICard({
   value,
   trend,
   icon: Icon,
-  tone = 'lavender',
+  tone = 'sky',
   chipTone,
   elevated = false
 }) {
   const { isDark } = useTheme();
-  const iconPalette = TONE_MAP[tone] || TONE_MAP.lavender;
-  const resolvedChipTone = chipTone || (trend?.startsWith('+') || trend?.includes('paid') ? 'lime' : 'neutral');
+  const iconPalette = TONE_MAP[tone] || TONE_MAP.sky;
+  const resolvedChipTone = chipTone || (trend?.startsWith('+') || trend?.includes('paid') ? 'mint' : 'neutral');
   const chipPalette = TONE_MAP[resolvedChipTone] || TONE_MAP.neutral;
 
   return (

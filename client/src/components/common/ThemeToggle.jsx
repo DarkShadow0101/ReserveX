@@ -33,7 +33,7 @@ export default function ThemeToggle({ className = '', compact = false }) {
         {isDark ? (
           <Sun className="w-4 h-4 text-amber-300 transition-transform duration-300 group-hover:rotate-45" />
         ) : (
-          <Moon className="w-4 h-4 text-indigo-600 transition-transform duration-300 group-hover:-rotate-12" />
+          <Moon className="w-4 h-4 text-[#0369A1] transition-transform duration-300 group-hover:-rotate-12" />
         )}
       </span>
       {!compact && <span className="hidden xl:inline">{isDark ? 'Light' : 'Dark'}</span>}

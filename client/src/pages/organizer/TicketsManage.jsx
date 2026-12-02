@@ -79,7 +79,7 @@ export default function TicketsManage() {
           {selectedEventId && (
             <Link to={`/organizer/events/${selectedEventId}`}>
               <Button variant="outline" size="sm" className="rounded-xl text-xs gap-1.5">
-                <Sliders className="w-3.5 h-3.5 text-[#D9381E]" /> Manage Tiers
+                <Sliders className="w-3.5 h-3.5 text-[#047857] dark:text-[#6EE7B7]" /> Manage Tiers
               </Button>
             </Link>
           )}
@@ -125,7 +125,7 @@ export default function TicketsManage() {
                       <p>{t.customerName}</p>
                       <p className="text-[11px] font-normal text-slate-400">{t.customerEmail}</p>
                     </td>
-                    <td className="py-4 px-4 font-mono font-bold text-[#FF4D2D]">
+                    <td className="py-4 px-4 font-mono font-bold text-[#047857] dark:text-[#6EE7B7]">
                       {t.tierName}
                     </td>
                     <td className="py-4 px-4 text-xs text-slate-300">

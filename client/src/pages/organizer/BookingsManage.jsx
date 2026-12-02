@@ -108,7 +108,7 @@ export default function BookingsManage() {
               <tbody className="divide-y divide-white/5">
                 {bookings.map((bk) => (
                   <tr key={bk._id} className="hover:bg-white/[0.03] transition-colors">
-                    <td className="py-4 px-6 font-mono font-bold text-[#FF4D2D]">
+                    <td className="py-4 px-6 font-mono font-bold text-[#C2410C] dark:text-[#FDBA74]">
                       {bk.bookingReference}
                     </td>
                     <td className="py-4 px-4 font-semibold text-white">

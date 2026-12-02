@@ -66,28 +66,36 @@ html.theme-transitioning * {
 
 /* Custom Scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #090a0e;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #232736;
-  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #363c52;
+  background: rgba(148, 163, 184, 0.5);
 }
 
 html.light ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: transparent;
 }
 html.light ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgba(100, 116, 139, 0.25);
 }
 html.light ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgba(100, 116, 139, 0.45);
+}
+
+.rx-sidebar-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.rx-sidebar-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 /* Smoked Glass & Editorial Surface Utilities */
@@ -524,8 +532,8 @@ h1, h2, h3, h4, .font-display {
   --rx-control-border: rgba(255, 255, 255, 0.14);
   --rx-ring-track: #262c3d;
   --rx-hero-bg: #181c2b;
-  --rx-hero-border: rgba(167, 139, 250, 0.24);
-  --rx-focus: #d2f45a;
+  --rx-hero-border: rgba(56, 189, 248, 0.22);
+  --rx-focus: #38bdf8;
   background-color: var(--rx-canvas);
   color: var(--rx-text);
   font-family: 'Schibsted Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -540,7 +548,7 @@ html.light .organizer-studio {
   --rx-sidebar: #181b22;
   --rx-sidebar-border: rgba(255, 255, 255, 0.08);
   --rx-card: #ffffff;
-  --rx-card-subtle: #f1f3f9;
+  --rx-card-subtle: #f1f5f9;
   --rx-card-border: rgba(22, 25, 34, 0.08);
   --rx-elevated-shadow: 0 10px 26px -12px rgba(22, 25, 34, 0.11);
   --rx-divider: #e5e7eb;
@@ -551,7 +559,7 @@ html.light .organizer-studio {
   --rx-ring-track: #e2e8f0;
   --rx-hero-bg: #181b22;
   --rx-hero-border: rgba(255, 255, 255, 0.08);
-  --rx-focus: #5b45d6;
+  --rx-focus: #0369a1;
 }
 
 /* Keep Organizer Studio cards crisp and matte (no glass blur bloat) */
@@ -629,4 +637,9 @@ html.light .organizer-studio .rx-lime,
 html.light .organizer-studio .rx-lime * {
   background-color: #d2f45a !important;
   color: #14171d !important;
+}
+
+html.light .organizer-studio [data-avatar-badge='true'] {
+  background-color: #181b22 !important;
+  color: #ffffff !important;
 }

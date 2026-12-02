@@ -41,14 +41,15 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [orgDropdownOpen]);
 
+  // Each route gets a distinct high-contrast active pill color paired with #14171D text
   const navItems = [
-    { label: 'Dashboard', path: '/organizer', icon: LayoutDashboard, end: true },
-    { label: 'Events', path: '/organizer/events', icon: Calendar },
-    { label: 'Issued Tickets', path: '/organizer/tickets', icon: Ticket },
-    { label: 'Bookings', path: '/organizer/bookings', icon: Receipt },
-    { label: 'QR Check-In', path: '/organizer/check-in', icon: ScanLine, liveDot: true },
-    { label: 'Team', path: '/organizer/team', icon: Users },
-    { label: 'Settings', path: '/organizer/settings', icon: Settings }
+    { label: 'Dashboard', path: '/organizer', icon: LayoutDashboard, end: true, activeClass: 'bg-[#D2F45A] text-[#14171D] font-bold' },
+    { label: 'Events', path: '/organizer/events', icon: Calendar, activeClass: 'bg-[#7DD3FC] text-[#14171D] font-bold' },
+    { label: 'Issued Tickets', path: '/organizer/tickets', icon: Ticket, activeClass: 'bg-[#6EE7B7] text-[#14171D] font-bold' },
+    { label: 'Bookings', path: '/organizer/bookings', icon: Receipt, activeClass: 'bg-[#FDBA74] text-[#14171D] font-bold' },
+    { label: 'QR Check-In', path: '/organizer/check-in', icon: ScanLine, liveDot: true, activeClass: 'bg-[#BEF264] text-[#14171D] font-bold' },
+    { label: 'Team', path: '/organizer/team', icon: Users, activeClass: 'bg-[#F9A8D4] text-[#14171D] font-bold' },
+    { label: 'Settings', path: '/organizer/settings', icon: Settings, activeClass: 'bg-[#FDE047] text-[#14171D] font-bold' }
   ];
 
   const handleCreateOrg = async (e) => {
@@ -78,13 +79,13 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
     <>
       <aside
         data-photo-overlay="true"
-        className={`rx-sidebar fixed md:sticky md:top-4 inset-y-3 left-3 md:inset-auto z-40 w-[242px] md:h-[calc(100vh-2rem)] shrink-0 rounded-2xl p-4 flex flex-col justify-between transition-transform duration-200 ${
+        className={`rx-sidebar fixed md:sticky md:top-3 inset-y-3 left-3 md:inset-auto z-40 w-[238px] md:h-[calc(100vh-1.5rem)] shrink-0 rounded-2xl p-3.5 flex flex-col justify-between transition-transform duration-200 overflow-hidden ${
           mobileOpen ? 'translate-x-0' : '-translate-x-[120%] md:translate-x-0'
         }`}
       >
-        <div className="flex flex-col h-full overflow-y-auto">
+        <div className="flex flex-col h-full overflow-y-auto overflow-x-hidden rx-sidebar-scroll">
           {/* Brand Logo + Studio tag */}
-          <div className="px-0.5 pt-0.5 pb-4 flex items-center justify-between gap-2">
+          <div className="px-0.5 pt-0.5 pb-3.5 flex items-center justify-between gap-2">
             <Logo light={true} className="shrink-0" />
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-200 bg-white/10 border border-white/10 px-2 py-0.5 rounded-md shrink-0">
               Studio
@@ -92,23 +93,23 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
           </div>
 
           {/* Organization Switcher */}
-          <div className="mb-5 relative">
+          <div className="mb-3.5 relative">
             <button
               type="button"
               aria-expanded={orgDropdownOpen}
               aria-haspopup="listbox"
               onClick={() => setOrgDropdownOpen(!orgDropdownOpen)}
-              className="w-full min-h-[44px] flex items-center justify-between p-2.5 rounded-xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.1] transition-colors text-left cursor-pointer"
+              className="w-full min-h-[42px] flex items-center justify-between p-2 rounded-xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.1] transition-colors text-left cursor-pointer"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[#A78BFA]/20 text-[#C4B5FD] flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-[#38BDF8]/20 text-[#7DD3FC] flex items-center justify-center shrink-0">
                   <Building2 className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-xs font-bold text-white truncate">
                     {activeOrg ? activeOrg.name : 'Select Organization'}
                   </h4>
-                  <span className="text-[11px] text-slate-300 block mt-0.5">
+                  <span className="text-[11px] text-slate-300 block">
                     {roleLabel}
                   </span>
                 </div>
@@ -124,7 +125,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
                 <div className="px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Your Organizations
                 </div>
-                <div className="max-h-48 overflow-y-auto space-y-1">
+                <div className="max-h-48 overflow-y-auto rx-sidebar-scroll space-y-1">
                   {organizations.map((item) => {
                     const org = item.organization;
                     const isActive = activeOrg?._id === org?._id;
@@ -138,9 +139,9 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
                           switchOrganization(org?._id);
                           setOrgDropdownOpen(false);
                         }}
-                        className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                        className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
                           isActive
-                            ? 'bg-[#D2F45A] text-[#14171D] font-bold'
+                            ? 'bg-[#7DD3FC] text-[#14171D] font-bold'
                             : 'text-slate-200 hover:bg-white/[0.08]'
                         }`}
                       >
@@ -158,7 +159,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
                       setOrgDropdownOpen(false);
                       setCreateOrgModalOpen(true);
                     }}
-                    className="w-full min-h-[40px] flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#D2F45A] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                    className="w-full min-h-[38px] flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#7DD3FC] hover:bg-white/[0.06] transition-colors cursor-pointer"
                   >
                     <Plus className="w-4 h-4" /> New Organization
                   </button>
@@ -167,7 +168,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
             )}
           </div>
 
-          {/* Navigation Links (Acid Lime active pill) */}
+          {/* Navigation Links (Page-distinct high-contrast active pills) */}
           <nav className="space-y-1 flex-1" aria-label="Organizer navigation">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -178,23 +179,23 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
                   end={item.end}
                   onClick={() => onCloseMobile && onCloseMobile()}
                   className={({ isActive }) =>
-                    `min-h-[42px] flex items-center justify-between px-3.5 py-2 rounded-full text-xs transition-colors ${
+                    `min-h-[38px] flex items-center justify-between px-3 py-1.5 rounded-full text-xs transition-colors ${
                       isActive
-                        ? 'rx-lime font-bold'
+                        ? item.activeClass
                         : 'text-slate-200 font-medium hover:text-white hover:bg-white/[0.08]'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      <span className="flex items-center gap-3 min-w-0">
+                      <span className="flex items-center gap-2.5 min-w-0">
                         <Icon className="w-4 h-4 shrink-0" />
                         <span className="truncate">{item.label}</span>
                       </span>
                       {item.liveDot && (
                         <span
                           className={`w-2 h-2 rounded-full shrink-0 ${
-                            isActive ? 'bg-[#14171D]' : 'bg-[#D2F45A]'
+                            isActive ? 'bg-[#14171D]' : 'bg-[#6EE7B7]'
                           }`}
                           aria-hidden="true"
                         />
@@ -206,23 +207,23 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
             })}
           </nav>
 
-          {/* Bottom Lime Gate QR Scanner Card + Account Footer */}
-          <div className="mt-6 pt-5 space-y-3">
+          {/* Bottom Gate QR Scanner Card + Account Footer */}
+          <div className="mt-4 pt-4 space-y-2.5 shrink-0">
             <Link
               to="/organizer/check-in"
               onClick={() => onCloseMobile && onCloseMobile()}
-              className="rx-lime group block relative rounded-2xl p-3.5 pt-5 transition-colors"
+              className="rx-lime group block relative rounded-2xl p-3 pt-4 transition-colors"
             >
               <span
-                className="absolute -top-4 left-1/2 -translate-x-1/2 w-9 h-9 rounded-full bg-white border-[4px] border-[var(--rx-sidebar)] flex items-center justify-center text-[#14171D] shadow-md transition-transform group-hover:scale-105"
+                className="absolute -top-3.5 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white border-[3.5px] border-[var(--rx-sidebar)] flex items-center justify-center text-[#14171D] shadow-md transition-transform group-hover:scale-105"
                 aria-hidden="true"
               >
-                <ArrowUpRight className="w-4 h-4" />
+                <ArrowUpRight className="w-3.5 h-3.5" />
               </span>
 
               <div className="flex items-end justify-between gap-2">
                 <div>
-                  <p className="text-xs font-extrabold leading-snug text-[#14171D]">
+                  <p className="text-xs font-extrabold leading-tight text-[#14171D]">
                     Gate QR
                     <br />
                     Scanner
@@ -231,7 +232,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
                     Instant admit
                   </p>
                 </div>
-                <svg width="44" height="36" viewBox="0 0 52 44" fill="none" className="shrink-0 opacity-85" aria-hidden="true">
+                <svg width="40" height="32" viewBox="0 0 52 44" fill="none" className="shrink-0 opacity-85" aria-hidden="true">
                   <rect x="26" y="4" width="22" height="36" rx="5" fill="#181B22" fillOpacity="0.14" />
                   <path d="M31 12H43M31 18H43M31 24H39M31 30H43" stroke="#181B22" strokeWidth="2.2" strokeLinecap="round" />
                   <path d="M4 34C9 29 14 29 19 34" stroke="#181B22" strokeWidth="2" strokeLinecap="round" />
@@ -240,8 +241,8 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
               </div>
             </Link>
 
-            <div className="flex items-center gap-2.5 min-w-0 px-1 pt-1">
-              <div className="w-8 h-8 rounded-full bg-[#181B22] border border-[#D2F45A]/60 text-[#D2F45A] flex items-center justify-center text-xs font-bold shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0 px-1">
+              <div className="w-7 h-7 rounded-full bg-[#181B22] border border-[#7DD3FC]/60 text-[#7DD3FC] flex items-center justify-center text-xs font-bold shrink-0">
                 {initials}
               </div>
               <div className="min-w-0 flex-1">
@@ -254,7 +255,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
 
             <Link
               to="/"
-              className="w-full min-h-[40px] flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] text-xs font-semibold text-slate-200 hover:text-white transition-colors"
+              className="w-full min-h-[36px] flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] text-xs font-semibold text-slate-200 hover:text-white transition-colors"
             >
               <span>Customer Storefront</span>
               <ExternalLink className="w-3.5 h-3.5 text-slate-300" />
@@ -294,7 +295,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
             <Button variant="outline" size="sm" onClick={() => setCreateOrgModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="lime" size="sm" loading={creating}>
+            <Button type="submit" variant="ink" size="sm" loading={creating}>
               Create Organization
             </Button>
           </div>

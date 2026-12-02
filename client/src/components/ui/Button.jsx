@@ -36,7 +36,16 @@ export default function Button({
       : 'bg-[#11131B] hover:bg-[#1E2230] text-white border border-slate-900/20',
     danger: 'bg-rose-600 hover:bg-rose-700 text-white focus-visible:ring-rose-500',
     coral: 'bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white',
-    lime: 'bg-[#D2F45A] hover:bg-[#DCF874] text-[#14171D] font-bold border border-[#14171D]/10 focus-visible:ring-[#5B45D6]',
+    lime: 'bg-[#D2F45A] hover:bg-[#DCF874] text-[#14171D] font-bold border border-[#14171D]/10 focus-visible:ring-[#0369A1]',
+    ink: isDark
+      ? 'bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#0B0D13] font-bold focus-visible:ring-[#38BDF8]'
+      : 'bg-[#181B22] hover:bg-[#262B36] text-white font-bold focus-visible:ring-[#0369A1]',
+    sky: isDark
+      ? 'bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#0B0D13] font-bold'
+      : 'bg-[#0369A1] hover:bg-[#0284C7] text-white font-bold',
+    tangerine: isDark
+      ? 'bg-[#FDBA74] hover:bg-[#FED7AA] text-[#14171D] font-bold'
+      : 'bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold',
     ivory: isDark
       ? 'bg-[#F4F1EA] hover:bg-white text-[#060709]'
       : 'bg-[#11131B] hover:bg-[#1E2230] text-white'

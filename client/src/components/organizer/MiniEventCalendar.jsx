@@ -121,11 +121,13 @@ export default function MiniEventCalendar({ events = [], isDemo = false }) {
             : 'text-slate-700 hover:bg-slate-200/70';
 
           if (isSelected) {
-            cls = 'bg-[#D2F45A] text-[#14171D] font-extrabold';
+            cls = isDark
+              ? 'bg-[#38BDF8] text-[#0B0D13] font-extrabold'
+              : 'bg-[#0369A1] text-white font-extrabold';
           } else if (hasEvent) {
             cls = isDark
-              ? 'bg-[#A78BFA]/20 text-[#C4B5FD] font-bold hover:bg-[#A78BFA]/30'
-              : 'bg-[#EFEAFF] text-[#5B45D6] font-bold hover:bg-[#E2D9FF]';
+              ? 'bg-[#FB923C]/20 text-[#FDBA74] font-bold hover:bg-[#FB923C]/30'
+              : 'bg-[#FFEDD5] text-[#C2410C] font-bold hover:bg-[#FED7AA]';
           }
 
           return (
@@ -150,7 +152,7 @@ export default function MiniEventCalendar({ events = [], isDemo = false }) {
             </span>
             <span
               className={`font-bold shrink-0 ${
-                isDark ? 'text-[#C4B5FD]' : 'text-[#5B45D6]'
+                isDark ? 'text-[#7DD3FC]' : 'text-[#0369A1]'
               }`}
             >
               {shortMonth} {selectedDay}

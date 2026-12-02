@@ -187,8 +187,8 @@ export default function Dashboard() {
 
   const ringCirc = 2 * Math.PI * 16;
   const ringStrokes = isDark
-    ? { published: '#D2F45A', draft: '#F59E7A', cancelled: '#FB7185' }
-    : { published: '#4D7C0F', draft: '#C2410C', cancelled: '#BE123C' };
+    ? { published: '#38BDF8', draft: '#FB923C', cancelled: '#FB7185' }
+    : { published: '#0284C7', draft: '#EA580C', cancelled: '#BE123C' };
 
   if (loading) {
     return <LoadingSpinner text="Loading organization analytics..." size="lg" />;
@@ -253,7 +253,7 @@ export default function Dashboard() {
           </button>
 
           <Link to="/organizer/events/new">
-            <Button variant="lime" size="md" className="rounded-full px-4 gap-1.5 min-h-[40px]">
+            <Button variant="ink" size="md" className="rounded-full px-4 gap-1.5 min-h-[40px]">
               <Plus className="w-4 h-4" /> Create Event
             </Button>
           </Link>
@@ -306,8 +306,8 @@ export default function Dashboard() {
                 value={formatPaiseToINR(kpis.revenue)}
                 trend={kpis.revenueTrend}
                 icon={IndianRupee}
-                tone="peach"
-                chipTone={demoMode || confirmedBookings.length > 0 ? 'lime' : 'neutral'}
+                tone="tangerine"
+                chipTone={demoMode || confirmedBookings.length > 0 ? 'tangerine' : 'neutral'}
                 elevated={true}
               />
               <KPICard
@@ -315,23 +315,23 @@ export default function Dashboard() {
                 value={Number(kpis.ticketsSold).toLocaleString('en-IN')}
                 trend={kpis.ticketsTrend}
                 icon={Ticket}
-                tone="lime"
-                chipTone={demoMode || totalTicketsSold > 0 ? 'lime' : 'neutral'}
+                tone="mint"
+                chipTone={demoMode || totalTicketsSold > 0 ? 'mint' : 'neutral'}
               />
               <KPICard
                 title="Published Events"
                 value={kpis.activeEvents}
                 trend={kpis.eventsTrend}
                 icon={Calendar}
-                tone="lavender"
-                chipTone="lavender"
+                tone="sky"
+                chipTone="sky"
               />
               <KPICard
                 title="Total Bookings"
                 value={Number(kpis.totalBookings).toLocaleString('en-IN')}
                 trend={kpis.bookingsTrend}
                 icon={Users}
-                tone="peach"
+                tone="rose"
                 chipTone="neutral"
               />
             </div>
@@ -385,7 +385,11 @@ export default function Dashboard() {
                 <Link
                   to="/organizer/events/new"
                   aria-label="Create new event"
-                  className="rx-lime min-w-[40px] min-h-[40px] md:min-w-[34px] md:min-h-[34px] rounded-full flex items-center justify-center font-bold"
+                  className={`min-w-[40px] min-h-[40px] md:min-w-[34px] md:min-h-[34px] rounded-full flex items-center justify-center font-bold transition-colors ${
+                    isDark
+                      ? 'bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#0B0D13]'
+                      : 'bg-[#0369A1] hover:bg-[#0284C7] text-white'
+                  }`}
                 >
                   <Plus className="w-4 h-4" />
                 </Link>
@@ -454,7 +458,7 @@ export default function Dashboard() {
                           ) : (
                             <Link
                               to={`/organizer/events/${ev._id}`}
-                              className="text-sm font-bold text-[var(--rx-text)] hover:text-[#5B45D6] dark:hover:text-[#D2F45A] transition-colors truncate block"
+                              className="text-sm font-bold text-[var(--rx-text)] hover:text-[#0369A1] dark:hover:text-[#38BDF8] transition-colors truncate block"
                             >
                               {ev.title}
                             </Link>
@@ -546,20 +550,20 @@ export default function Dashboard() {
 
             <svg width="96" height="96" viewBox="0 0 110 110" fill="none" className="shrink-0" aria-hidden="true">
               <g transform="rotate(-8 56 56)">
-                <rect x="24" y="22" width="60" height="42" rx="10" fill="#A78BFA" />
+                <rect x="24" y="22" width="60" height="42" rx="10" fill="#38BDF8" />
                 <circle cx="24" cy="43" r="5" fill="#181B22" />
                 <circle cx="84" cy="43" r="5" fill="#181B22" />
               </g>
               <g transform="rotate(6 58 64)">
-                <rect x="24" y="42" width="64" height="44" rx="11" fill="#D2F45A" stroke="#181B22" strokeWidth="2.5" />
+                <rect x="24" y="42" width="64" height="44" rx="11" fill="#FDBA74" stroke="#181B22" strokeWidth="2.5" />
                 <circle cx="24" cy="64" r="5" fill="#181B22" />
                 <circle cx="88" cy="64" r="5" fill="#181B22" />
                 <rect x="34" y="52" width="18" height="18" rx="3" fill="#181B22" />
-                <rect x="37" y="55" width="5" height="5" rx="1" fill="#D2F45A" />
-                <rect x="44" y="55" width="5" height="5" rx="1" fill="#D2F45A" />
-                <rect x="37" y="62" width="5" height="5" rx="1" fill="#D2F45A" />
+                <rect x="37" y="55" width="5" height="5" rx="1" fill="#FDBA74" />
+                <rect x="44" y="55" width="5" height="5" rx="1" fill="#FDBA74" />
+                <rect x="37" y="62" width="5" height="5" rx="1" fill="#FDBA74" />
                 <line x1="58" y1="56" x2="78" y2="56" stroke="#181B22" strokeWidth="3" strokeLinecap="round" />
-                <rect x="58" y="70" width="18" height="6" rx="3" fill="#F59E7A" />
+                <rect x="58" y="70" width="18" height="6" rx="3" fill="#34D399" />
               </g>
             </svg>
           </div>
@@ -576,7 +580,11 @@ export default function Dashboard() {
               <Link
                 to="/organizer/bookings"
                 aria-label="View all bookings"
-                className="rx-lime min-w-[40px] min-h-[40px] md:min-w-[30px] md:min-h-[30px] rounded-full flex items-center justify-center font-bold"
+                className={`min-w-[40px] min-h-[40px] md:min-w-[30px] md:min-h-[30px] rounded-full flex items-center justify-center font-bold transition-colors ${
+                  isDark
+                    ? 'bg-[#FB923C] hover:bg-[#FDBA74] text-[#0B0D13]'
+                    : 'bg-[#EA580C] hover:bg-[#C2410C] text-white'
+                }`}
               >
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -603,12 +611,16 @@ export default function Dashboard() {
 
                   const avatarClass =
                     st === 'CONFIRMED'
-                      ? isDark
-                        ? 'bg-[#A78BFA]/15 text-[#C4B5FD] border-[#A78BFA]/30'
-                        : 'bg-[#EFEAFF] text-[#5B45D6] border-[#5B45D6]/15'
+                      ? idx % 2 === 0
+                        ? isDark
+                          ? 'bg-[#38BDF8]/15 text-[#7DD3FC] border-[#38BDF8]/30'
+                          : 'bg-[#E0F2FE] text-[#0369A1] border-[#0369A1]/15'
+                        : isDark
+                        ? 'bg-[#34D399]/15 text-[#6EE7B7] border-[#34D399]/30'
+                        : 'bg-[#D1FAE5] text-[#047857] border-[#047857]/15'
                       : isDark
-                      ? 'bg-[#F59E7A]/15 text-[#FDB294] border-[#F59E7A]/30'
-                      : 'bg-[#FFEAD8] text-[#9A3412] border-[#9A3412]/15';
+                      ? 'bg-[#FB923C]/15 text-[#FDBA74] border-[#FB923C]/30'
+                      : 'bg-[#FFEDD5] text-[#C2410C] border-[#C2410C]/15';
 
                   return (
                     <div
