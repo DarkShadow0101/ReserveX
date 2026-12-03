@@ -15,25 +15,77 @@ export default function Navbar({ transparent = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
+  const lastScrollY = useRef(0);
+  const rafId = useRef(null);
+  const hiddenRef = useRef(false);
 
   const isHomePage = location.pathname === '/';
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 36);
+    const setHidden = (next) => {
+      if (hiddenRef.current !== next) {
+        hiddenRef.current = next;
+        setIsHidden(next);
+      }
     };
 
-    handleScroll();
+    const updateScroll = () => {
+      const currentY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+      setIsScrolled(currentY > 24);
+
+      if (userMenuOpen || mobileMenuOpen) {
+        setHidden(false);
+        lastScrollY.current = currentY;
+        rafId.current = null;
+        return;
+      }
+
+      const delta = currentY - lastScrollY.current;
+      if (currentY <= 24) {
+        setHidden(false);
+        lastScrollY.current = currentY;
+      } else if (delta >= 6 && currentY > 36) {
+        setHidden(true);
+        lastScrollY.current = currentY;
+      } else if (delta <= -8) {
+        setHidden(false);
+        lastScrollY.current = currentY;
+      } else if (hiddenRef.current && delta > 0) {
+        lastScrollY.current = currentY;
+      } else if (!hiddenRef.current && delta < 0) {
+        lastScrollY.current = currentY;
+      }
+
+      rafId.current = null;
+    };
+
+    const handleScroll = () => {
+      if (rafId.current !== null) return;
+      rafId.current = window.requestAnimationFrame(updateScroll);
+    };
+
+    lastScrollY.current = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    updateScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId.current !== null) {
+        window.cancelAnimationFrame(rafId.current);
+        rafId.current = null;
+      }
+    };
+  }, [userMenuOpen, mobileMenuOpen]);
 
   useEffect(() => {
     setMobileMenuOpen(false);
     setUserMenuOpen(false);
+    hiddenRef.current = false;
+    setIsHidden(false);
+    lastScrollY.current = Math.max(0, window.scrollY || window.pageYOffset || 0);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -98,11 +150,23 @@ export default function Navbar({ transparent = false }) {
         : 'text-slate-800 hover:text-[#D9381E] hover:bg-white'
     }`;
 
+  const effectiveHidden = isHidden && !userMenuOpen && !mobileMenuOpen;
+
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 px-4 sm:px-6 pt-3 sm:pt-4 pointer-events-none">
+    <header
+      onFocusCapture={() => {
+        hiddenRef.current = false;
+        setIsHidden(false);
+      }}
+      className={`fixed top-0 left-0 right-0 z-40 px-4 sm:px-6 pt-3 sm:pt-4 pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        effectiveHidden ? '-translate-y-[135%] opacity-0' : 'translate-y-0 opacity-100'
+      }`}
+    >
       {/* Glass Capsule Top Bar */}
       <div
-        className={`pointer-events-auto max-w-6xl mx-auto h-[58px] pl-4 pr-2.5 sm:pl-5 sm:pr-3 rounded-full border backdrop-blur-2xl transition-all duration-300 flex items-center justify-between gap-4 ${
+        className={`${
+          effectiveHidden ? 'pointer-events-none' : 'pointer-events-auto'
+        } max-w-6xl mx-auto h-[58px] pl-4 pr-2.5 sm:pl-5 sm:pr-3 rounded-full border backdrop-blur-2xl transition-all duration-300 flex items-center justify-between gap-4 ${
           isDark
             ? transparent && isHomePage && !isScrolled
               ? 'bg-white/[0.06] border-white/[0.10] shadow-[0_20px_40px_rgba(0,0,0,0.6)]'
@@ -317,7 +381,9 @@ export default function Navbar({ transparent = false }) {
       {/* Mobile Menu dropdown */}
       {mobileMenuOpen && (
         <div
-          className={`pointer-events-auto animate-dropdown-in md:hidden max-w-6xl mx-auto mt-2 rounded-2xl backdrop-blur-xl border px-5 pt-3 pb-5 space-y-2 shadow-2xl ${
+          className={`${
+            effectiveHidden ? 'pointer-events-none' : 'pointer-events-auto'
+          } animate-dropdown-in md:hidden max-w-6xl mx-auto mt-2 rounded-2xl backdrop-blur-xl border px-5 pt-3 pb-5 space-y-2 shadow-2xl ${
             isDark
               ? 'glass text-slate-200 border-white/10'
               : 'bg-white/95 border-slate-200 text-slate-800'

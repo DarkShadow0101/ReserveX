@@ -186,7 +186,7 @@ export default function Home() {
       {/* =====================
            1. HERO — Lighting-effect stage backdrop, gradient headline, glass search
            ===================== */}
-      <section className="relative pt-20 sm:pt-28 pb-24 overflow-hidden">
+      <section className="relative pt-24 sm:pt-28 pb-24 overflow-hidden">
         {/* Ambient lighting orbs behind hero content */}
         <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
           <div
