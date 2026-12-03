@@ -94,8 +94,8 @@ export default function Navbar({ transparent = false }) {
           ? 'bg-white/[0.12] text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
           : 'bg-[#D9381E] text-white font-semibold shadow-sm'
         : isDark
-        ? 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
-        : 'text-slate-600 hover:text-[#D9381E] hover:bg-[#D9381E]/10'
+        ? 'text-slate-200 hover:text-white hover:bg-white/[0.06]'
+        : 'text-slate-800 hover:text-[#D9381E] hover:bg-white'
     }`;
 
   return (
@@ -119,8 +119,8 @@ export default function Navbar({ transparent = false }) {
           aria-label="Primary navigation"
           className={`hidden lg:flex items-center gap-0.5 rounded-full p-1 text-[13px] font-medium border ${
             isDark
-              ? 'bg-white/[0.03] border-white/[0.06]'
-              : 'bg-slate-900/[0.03] border-slate-900/[0.06]'
+              ? 'bg-white/[0.04] border-white/[0.08]'
+              : 'bg-slate-100/95 border-slate-200/90'
           }`}
         >
           <Link to="/events" className={navLinkClass(isActive('/events'))}>

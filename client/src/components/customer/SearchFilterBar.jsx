@@ -55,8 +55,10 @@ export default function SearchFilterBar({
     return (
       <form
         onSubmit={handleSubmit}
-        className={`w-full glass-card rounded-xl p-1.5 flex flex-col lg:flex-row items-stretch lg:items-center gap-1.5 lg:gap-0 ${
-          isDark ? 'border-white/10 focus-within:border-[#FF4D2D]/50' : 'border-slate-900/12 focus-within:border-[#D9381E]/50'
+        className={`w-full glass-card rounded-xl p-1.5 flex flex-col lg:flex-row items-stretch lg:items-center gap-1.5 lg:gap-0 lg:divide-x ${
+          isDark
+            ? 'border-white/10 focus-within:border-[#FF4D2D]/50 lg:divide-white/10'
+            : 'border-slate-200 focus-within:border-[#D9381E]/50 lg:divide-slate-200 shadow-[0_14px_34px_-12px_rgba(15,23,42,0.12)]'
         }`}
       >
         <div className="w-full lg:flex-1 min-w-0 flex items-center gap-2.5 px-3.5 py-2">

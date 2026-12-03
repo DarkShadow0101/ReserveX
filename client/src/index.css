@@ -486,6 +486,12 @@ html.light [class~='bg-slate-950'] * {
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
 }
 
+html.light .glass {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.16);
+}
+
 .glass-card {
   background: rgba(16, 18, 25, 0.55);
   backdrop-filter: blur(16px);
@@ -497,6 +503,17 @@ html.light [class~='bg-slate-950'] * {
 .glass-card:hover {
   border-color: rgba(255, 77, 45, 0.38);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 28px rgba(255, 77, 45, 0.14);
+}
+
+html.light .glass-card:not([data-photo-overlay]) {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.09);
+}
+
+html.light .glass-card:not([data-photo-overlay]):hover {
+  border-color: rgba(217, 56, 30, 0.35);
+  box-shadow: 0 16px 36px -12px rgba(217, 56, 30, 0.14);
 }
 
 .text-gradient {

@@ -5,6 +5,7 @@ import { formatDateBadge } from '../../utils/date';
 import { formatPaiseToINR, formatPriceStarting } from '../../utils/currency';
 import { getEventImage, FALLBACK_EVENT_IMAGE } from '../../mocks/eventImages';
 import { useToast } from '../../context/ToastContext';
+import { useTheme } from '../../context/ThemeContext';
 
 const FAVORITES_KEY = 'reservex-favorites';
 
@@ -30,6 +31,7 @@ function getCompactPriceLabel(ticketTypes) {
 
 export default function EventCard({ event, variant = 'default', className = '' }) {
   const { showToast } = useToast();
+  const { isDark } = useTheme();
   const eventKey = String(event._id || event.id || event.title || '');
   const [isFavorite, setIsFavorite] = useState(() => readSavedFavorites().includes(eventKey));
   const [imgSrc, setImgSrc] = useState(() => getEventImage(event));
@@ -194,37 +196,60 @@ export default function EventCard({ event, variant = 'default', className = '' }
       <div className="p-5 flex-1 flex flex-col justify-between">
         <div>
           <Link to={eventHref} className="block">
-            <h3 className="text-lg font-sans font-bold tracking-tight text-white group-hover:text-[#7DD3FC] transition-colors line-clamp-1">
+            <h3
+              className={`text-lg font-sans font-bold tracking-tight transition-colors line-clamp-1 ${
+                isDark ? 'text-white group-hover:text-[#7DD3FC]' : 'text-slate-950 group-hover:text-[#D9381E]'
+              }`}
+            >
               {event.title}
             </h3>
           </Link>
 
-          <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
-            <MapPin className="w-3.5 h-3.5 text-[#FF4D2D] shrink-0" />
+          <div className={`mt-2 flex items-center gap-1.5 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+            <MapPin className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-[#FF4D2D]' : 'text-[#D9381E]'}`} />
             <span className="truncate">{event.venue || 'Venue to be announced'}</span>
           </div>
         </div>
 
-        <div className="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between gap-3">
+        <div
+          className={`mt-5 pt-3.5 border-t flex items-center justify-between gap-3 ${
+            isDark ? 'border-white/10' : 'border-slate-200'
+          }`}
+        >
           <div>
-            <span className="block font-mono text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+            <span
+              className={`block font-mono text-[11px] uppercase tracking-wider font-semibold ${
+                isDark ? 'text-slate-400' : 'text-slate-500'
+              }`}
+            >
               Tickets
             </span>
-            <span className="font-mono text-sm font-bold text-white">{priceDisplay}</span>
+            <span className={`font-mono text-sm font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>
+              {priceDisplay}
+            </span>
           </div>
 
           {verifiedAttendeeCount ? (
-            <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-slate-300 bg-white/[0.06] px-2.5 py-1 rounded-full backdrop-blur-sm">
-              <Users className="w-3.5 h-3.5 text-emerald-400" />
+            <div
+              className={`flex items-center gap-1.5 text-xs font-mono font-medium px-2.5 py-1 rounded-full ${
+                isDark ? 'text-slate-300 bg-white/[0.06] backdrop-blur-sm' : 'text-slate-700 bg-slate-100'
+              }`}
+            >
+              <Users className={`w-3.5 h-3.5 ${isDark ? 'text-emerald-400' : 'text-[#047857]'}`} />
               <span>{verifiedAttendeeCount}</span>
             </div>
           ) : (
             <Link
               to={eventHref}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 group-hover:text-[#7DD3FC] transition-colors"
+              className={`inline-flex items-center gap-2 text-xs font-semibold transition-colors ${
+                isDark ? 'text-slate-300 group-hover:text-[#7DD3FC]' : 'text-slate-700 group-hover:text-[#D9381E]'
+              }`}
             >
               <span>View Event</span>
-              <span className="w-7 h-7 rounded-full bg-[#FF4D2D] text-white flex items-center justify-center group-hover:translate-x-0.5 transition-transform shadow-[0_0_15px_rgba(255,77,45,0.35)]">
+              <span
+                data-photo-overlay="true"
+                className="w-7 h-7 rounded-full bg-[#D9381E] text-white flex items-center justify-center group-hover:translate-x-0.5 transition-transform shadow-[0_0_15px_rgba(217,56,30,0.3)]"
+              >
                 <ArrowRight className="w-3.5 h-3.5" />
               </span>
             </Link>
