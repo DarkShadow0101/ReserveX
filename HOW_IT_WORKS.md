@@ -40,6 +40,7 @@ flowchart LR
 | **Theme & Click Polish** | `ThemeContext.jsx`, `ToastContext.jsx`, `index.css` | *(client state + `localStorage`)* | Saves `dark`/`light` in `localStorage`, toggles `html.light`, triggers brief `theme-transitioning` class and non-blocking toast pills. |
 | **Auth & Cookies** | `Login.jsx`, `Register.jsx`, `AuthContext.jsx`, `auth.api.js` | `auth.routes.js` -> `auth.controller.js` | Passwords hashed with `bcrypt` (`10` rounds). Issues JWT in both JSON (`Authorization: Bearer`) and `httpOnly` cookie; `Sign Out` clears both. |
 | **Public Search & Filters** | `Home.jsx`, `EventsExplore.jsx`, `SearchFilterBar.jsx` | `GET /api/events` -> `event.service.js` | Filters `published` events directly in MongoDB by keyword (`$or`), city (`venue`), weekend/month window (`startsAt`), and category keywords, enriched with lowest active tier price. |
+| **Nearby Events & Geo Distance** | `LocationContext.jsx`, `Home.jsx` (`Events Near You`), `EventsExplore.jsx` (`Near Me`), `EventCard.jsx`, `EventDetail.jsx` | `GET /api/events?lat=&lng=&radiusKm=&sort=nearest` -> `event.service.js` & `utils/geo.js` | Captures GPS via `navigator.geolocation` (or instant city hub presets persisted in `localStorage`), resolves event coordinates (pinned or auto-inferred from `venue`), sorts by Haversine `distanceKm`, and links venues to Google Maps. |
 | **Route Code-Splitting** | `AppRoutes.jsx` | *(Vite bundle chunks)* | `Home` loads immediately; secondary customer pages and the heavy `OrganizerLayout` / Scanner / Recharts views lazy-load with `React.lazy` + `<Suspense>`. |
 | **Organizer Onboarding & Multi-Tenancy** | `OrganizerLayout.jsx`, `Sidebar.jsx`, `TeamManage.jsx`, `OrgSettings.jsx` | `organization.routes.js` -> `organization.service.js` | Users aren't tied to 1 org; `Membership` stores `{ user, organization, role }`. `requireOrgRole` blocks outside orgs (`403`), and `ownerCount > 1` prevents removing the last owner atomically. |
 | **Events & Ticket Tiers** | `CreateEvent.jsx`, `EventsManage.jsx`, `EventDetailManage.jsx` | `event.service.js` & `ticketType.service.js` | Events start as `draft` and only appear publicly once `published`. Ticket tiers enforce integer **paise** prices (`₹1 = 100 paise`) and block shrinking capacity below committed (`reserved + sold`) seats. |
@@ -62,11 +63,13 @@ flowchart LR
    - **No:** Every QR payload carries an HMAC-SHA256 signature computed with `QR_SIGNING_SECRET`, so edited JSON fails with `400 Forged or invalid ticket QR signature`. And once scanned, `ticket.status` flips to `USED` so sharing screenshots fails with `409 Already Used`.
 5. **How does Light & Dark mode keep concert card photos readable without ruining white pages?**
    - Cards that render photography use `[data-photo-overlay="true"]` so their white typography and dark image gradients stay rich in both themes, while page chrome switches cleanly between `#06080E` Obsidian Night and `#F8FAFC` Gallery Daylight.
+6. **How does Nearby Events work even if an organizer didn't manually type GPS coordinates?**
+   - `Event.location` uses a sparse GeoJSON `2dsphere` index (`coordinates: [lng, lat]`) and `server/src/utils/geo.js` automatically infers landmark/city coordinates from the `venue` text (or uses explicit **Pin My Location** GPS coordinates). `GET /api/events` computes great-circle Haversine distance (`distanceKm`), filters optional `radiusKm`, and falls back to 1-click city hubs on the frontend if GPS permission is denied.
 
 ---
 
 ## 5. Fast Live Demo Script (2 Minutes)
 
-1. **Customer Discovery:** Open `http://localhost:5173`, toggle **Dark / Light Mode**, filter by city/category on `/events`, and toggle a favorite heart.
+1. **Customer Discovery & Nearby Events:** Open `http://localhost:5173`, toggle **Dark / Light Mode**, click **Detect My Location** (or tap **Mumbai** / **Bengaluru**) in **Events Near You** to see live `km away` badges, and test **Near Me** + **Radius** (`Within 50 km`) on `/events`.
 2. **Hold & Release:** Open any event (`₹1,999` etc.), select tickets, click **Continue to Checkout**, show the live `10:00` countdown, then test **Release Tickets / Cancel Hold** to show seats returning to inventory.
 3. **Organizer & Gate:** Sign in and open `/organizer` -> create/manage an event -> open **Issued Tickets** (`Copy Token` icon) -> paste into **QR Check-In** -> show first scan (**Admitted**) vs second scan (**409 Single-Use Rejected**).

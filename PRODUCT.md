@@ -21,7 +21,7 @@ Atomic, zero-overselling ticket inventory holds paired with idempotent Razorpay 
 
 ## Operating Context
 
-- **Discovery & Booking Flow:** Browse events by location, category, and date → select ticket tiers → create a timed 10-minute hold → pay via Razorpay Checkout → receive confirmed booking and QR tickets in My Tickets.
+- **Discovery & Booking Flow:** Browse events by search keyword, city, category, date, or **live proximity (`Near Me` GPS / city hub + radius filter)** → select ticket tiers → create a timed 10-minute hold → pay via Razorpay Checkout → receive confirmed booking and QR tickets in My Tickets.
 - **Venue Check-In:** Organizers scan attendee QR codes; each valid ticket transitions once from `VALID` to `USED`, and duplicate scans are rejected.
 - **Deployment:** React + Vite SPA on Vercel (`client/`), Express + MongoDB Atlas API on Render (`server/`), with `/health` monitoring.
 
@@ -37,7 +37,7 @@ Atomic, zero-overselling ticket inventory holds paired with idempotent Razorpay 
 
 ## Evidence on Hand
 
-- Production codebase in `client/` and `server/` with automated backend Jest coverage (73 tests across 8 suites) and Vite production build.
+- Production codebase in `client/` and `server/` with automated backend Jest coverage (`97` tests across `8` suites) and Vite production build.
 - No external testimonials, press quotes, or customer case studies are on hand; future work must not invent them.
 
 ## Product Principles

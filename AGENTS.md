@@ -109,9 +109,13 @@ These may be added later, only when a measured need is shown.
 
 1. Code runs locally and tests pass (state which ones you ran).
 2. Authorization and validation are in place.
-3. `ARCHITECTURE.md` is updated if the schema, API or a design decision
-   changed.
-4. `PROJECT_STATUS.md` is updated.
+3. Update all relevant documentation whenever schema, API, UI workflows, major features, or design decisions change:
+   - `ARCHITECTURE.md` (schema, endpoints, design decisions, test results)
+   - `BACKEND_ARCHITECTURE.md` (if backend security, pipeline, or services change)
+   - `NOTES.md` (study notes & system architecture mental model)
+   - `HOW_IT_WORKS.md` (feature-by-feature explainer & walkthrough)
+   - `README.md` & `PROJECT_STATUS.md` (setup, feature list, endpoint summary, test counts, session log)
+4. Check both Dark Mode and Light Mode when UI components or styling change.
 5. The developer can explain the change in their own words.
 
 <!-- antislop:start -->

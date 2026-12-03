@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — ReserveX
 
-Status: CONFIRMED & IMPLEMENTED v1.0 (2026-11-12). All Phase 1 through 7 core capabilities are fully implemented, verified live against MongoDB Atlas, and documented below.
+Status: CONFIRMED & IMPLEMENTED (Updated 2026-12-03). All Phase 1 through 8 capabilities plus GeoJSON Nearby Events discovery and Dual Dark/Light Themes are implemented and verified against MongoDB Atlas.
 
 ---
 
@@ -16,7 +16,7 @@ ReserveX is a multi-tenant event ticketing and booking platform designed for sma
 - Validate attendee tickets at the gate using cryptographic QR code scanning.
 
 ### Customer Capabilities
-- Browse published events and discover active ticket tiers.
+- Browse published events, filter by keyword, city, category, or date, and discover **nearby events** sorted by live distance (`Use My Location` GPS or city-hub selection with optional radius filter & Google Maps venue links).
 - Reserve tickets with temporary concurrency-safe booking holds (10-minute TTL).
 - Complete payments via Razorpay (test mode) with HMAC-SHA256 signature verification.
 - Receive cryptographically signed digital QR tickets upon confirmation.
@@ -103,7 +103,8 @@ ReserveX/
 │   │   │   ├── ticket.service.js    # QR token signing, check-in validation, attendee list
 │   │   │   └── ticketType.service.js # Tiers creation, capacity guardrails
 │   │   ├── utils/
-│   │   │   └── errors.js            # Custom operational error class (AppError)
+│   │   │   ├── errors.js            # Custom operational error class (AppError)
+│   │   │   └── geo.js               # Haversine distance, GeoJSON conversion, city/venue coordinate inference
 │   │   ├── validators/
 │   │   │   ├── auth.validator.js
 │   │   │   ├── booking.validator.js
@@ -115,14 +116,14 @@ ReserveX/
 │   │   ├── app.js                   # Express app configuration & middleware pipeline
 │   │   └── server.js                # Server startup & background jobs runner
 │   └── tests/
-│       ├── auth.test.js             # Auth integration tests (9 tests)
-│       ├── booking.test.js          # Parallel load concurrency tests (8 tests)
-│       ├── event.test.js            # Event lifecycle & discovery tests (14 tests)
-│       ├── health.test.js           # Health check tests (1 test)
-│       ├── organization.test.js     # Multi-tenancy isolation & race tests (10 tests)
-│       ├── payment.test.js          # Razorpay order, verify & webhook tests (11 tests)
-│       ├── ticket.test.js           # QR signing, check-in single-use tests (8 tests)
-│       └── ticketType.test.js       # Ticket tier & capacity guardrail tests (11 tests)
+│       ├── auth.test.js             # Auth integration tests
+│       ├── booking.test.js          # Parallel load concurrency tests
+│       ├── event.test.js            # Event lifecycle, discovery & geo proximity tests
+│       ├── health.test.js           # Health check tests
+│       ├── organization.test.js     # Multi-tenancy isolation & race tests
+│       ├── payment.test.js          # Razorpay order, verify & webhook tests
+│       ├── ticket.test.js           # QR signing, check-in single-use tests
+│       └── ticketType.test.js       # Ticket tier & capacity guardrail tests
 ├── .env.example
 ├── AGENTS.md
 ├── ARCHITECTURE.md
@@ -180,10 +181,11 @@ All models are managed via Mongoose on MongoDB Atlas replica sets. Money is stri
 - `title`: String
 - `description`: String
 - `venue`: String
+- `location`: Optional GeoJSON Point subdocument (`{ type: 'Point', coordinates: [longitude, latitude] }`, `default: undefined`) — auto-inferred from known venue/city keywords or explicitly pinned via `latitude`/`longitude`
 - `startsAt`: Date
 - `endsAt`: Date
-- `status`: String (`'draft'` | `'published'` | `'cancelled'`)
-- **Index**: `{ organization: 1, status: 1 }`
+- `status`: String (`'draft'` | `'published'` | `'cancelled'` | `'completed'`)
+- **Indexes**: `{ organization: 1, status: 1 }`, `{ status: 1, startsAt: 1 }`, and sparse `{ location: '2dsphere' }`
 
 ### `ticket_types`
 - `_id`: ObjectId
@@ -362,12 +364,12 @@ VALID (Issued) ──gate QR scan & check-in──▶ USED (Single-Use Locked)
 | **Organizations**| `GET` | `/api/organizations/me` | Bearer Token | List user's organizations and roles |
 | **Organizations**| `POST` | `/api/organizations/:id/members` | Org Owner | Add staff or co-owner by email |
 | **Organizations**| `DELETE`| `/api/organizations/:id/members/:userId`| Org Owner | Remove team member (last-owner guarded) |
-| **Events** | `GET` | `/api/events` | Public | Search & list published events |
-| **Events** | `GET` | `/api/events/:id` | Public | Public view of published event |
-| **Events** | `POST` | `/api/organizations/:id/events` | Owner/Staff | Create draft event |
+| **Events** | `GET` | `/api/events` | Public | Search, filter (`location`, `date`, `category`), and nearby sort (`lat`, `lng`, `radiusKm`, `sort=nearest`) |
+| **Events** | `GET` | `/api/events/:id` | Public | Public view of published event (with resolved `coordinates`) |
+| **Events** | `POST` | `/api/organizations/:id/events` | Owner/Staff | Create draft event (optional `latitude`/`longitude` or inferred from `venue`) |
 | **Events** | `GET` | `/api/organizations/:id/events` | Owner/Staff | List all events of an organization |
 | **Events** | `GET` | `/api/events/:id/manage` | Owner/Staff | Full event management detail view |
-| **Events** | `PATCH`| `/api/events/:id` | Owner/Staff | Update event fields |
+| **Events** | `PATCH`| `/api/events/:id` | Owner/Staff | Update event fields & venue coordinates |
 | **Events** | `PATCH`| `/api/events/:id/publish` | Owner/Staff | Publish draft event |
 | **Events** | `PATCH`| `/api/events/:id/cancel` | Owner/Staff | Cancel event |
 | **Ticket Types** | `GET` | `/api/events/:id/ticket-types` | Public | List active ticket tiers for an event |
@@ -407,18 +409,18 @@ VALID (Issued) ──gate QR scan & check-in──▶ USED (Single-Use Locked)
 Every feature is covered by automated integration tests running live against a MongoDB Atlas replica set cluster.
 
 ```text
-PASS tests/ticketType.test.js (11 tests)
-PASS tests/organization.test.js (10 tests)
-PASS tests/health.test.js (1 test)
-PASS tests/event.test.js (14 tests)
-PASS tests/booking.test.js (8 tests)
-PASS tests/auth.test.js (9 tests)
-PASS tests/ticket.test.js (8 tests)
-PASS tests/payment.test.js (11 tests)
+PASS tests/auth.test.js
+PASS tests/booking.test.js
+PASS tests/event.test.js
+PASS tests/health.test.js
+PASS tests/organization.test.js
+PASS tests/payment.test.js
+PASS tests/ticket.test.js
+PASS tests/ticketType.test.js
 
 Test Suites: 8 passed, 8 total
-Tests:       72 passed, 72 total
-Time:        ~39s
+Tests:       97 passed, 97 total
+Time:        71.201s
 ```
 
 ---
@@ -452,3 +454,4 @@ Time:        ~39s
 | 2026-11-12 | Phase 5: Concurrency-Safe Booking Engine with `$expr` | Atomic document-level capacity checks prevent overselling under parallel load |
 | 2026-11-12 | Phase 6: Razorpay Integration & Webhook Idempotency | HMAC-SHA256 verification and `WebhookEvent` deduplication protect against duplicate orders and webhooks |
 | 2026-11-12 | Phase 7: Cryptographic QR Ticketing & Single-Use Check-In | Signed base64url QR tokens with database single-use lock prevent ticket duplication and pass sharing |
+| 2026-12-03 | Location-Based Nearby Discovery (GeoJSON `2dsphere` + Haversine) | Uses sparse `geoPointSchema` (`default: undefined`) plus automatic city/venue coordinate inference (`utils/geo.js`) so both GPS-pinned and venue-text events rank smoothly by `distanceKm` without external geocoding API keys |

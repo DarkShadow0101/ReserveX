@@ -1,13 +1,13 @@
 # PROJECT_STATUS.md — ReserveX
 
-Last updated: 2026-11-12
+Last updated: 2026-12-03
 
 ## Summary
 
 ReserveX: a multi-tenant event ticketing platform with concurrency-safe
-booking and payment-recovery workflows. Backend first, frontend later.
+booking, payment-recovery workflows, GeoJSON nearby discovery, and Dual Dark/Light Themes.
 
-**Current phase:** Phases 1 through 7 100% complete and verified live (68/68 tests passing). Complete backend MVP operational! Ready to move to Phase 8 (Frontend: React + Vite + Tailwind) or CI/Deployment.
+**Current phase:** Phases 1 through 8 + GeoJSON Nearby Events Discovery 100% implemented and verified live (`97/97` Jest tests across `8` suites + Vite production build passing). Ready for Phase 9 CI pipeline / monitoring refinements.
 
 ## Confirmed decisions
 
@@ -113,6 +113,7 @@ Immediate MVP milestone target: **November 13, 2026**.
 | 2026-11-28 | Added Gallery Daylight Light Mode + Dark Mode toggle, toast feedback, lazy route splitting, server-side event filters, idempotent `seedDemo.js`, non-production Razorpay sandbox checkout fallback, fixed email team invite, `auth/logout` cookie clearing, `HOW_IT_WORKS.md` explainer; verified `76/76` Jest tests & `24/24` live Chrome E2E feature checks. | Ready for final commit & Vercel / backend redeploy |
 | 2026-12-03 | Redesigned Organizer Studio Light & Dark theme (`#F6F7FB` / `#0B0D13` canvas, `#181B22` floating sidebar, `#D2F45A` acid-lime accents, Lavender/Peach pastel tokens), bespoke perforated ticket-stub `Logo`, `MiniEventCalendar`, circular sell-through rings, error/retry UI, WCAG AA contrast & keyboard focus fixes (`antislop` pass). Verified Vite build (`2.42s`, 0 errors). | Live visual review in Organizer Studio |
 | 2026-12-03 | Added smooth radial View Transition Light/Dark toggle (`ThemeContext`), wired Organizer Topbar `?q=` search to `EventsManage`, eliminated remaining purple controls across inner Studio routes (`CreateEvent`, `EventDetailManage`, `CheckInScanner`, `TeamManage`, `OrgSettings`), fixed `CheckInScanner` Light Mode banner contrast, fixed `Home.jsx` hero template class bug & Auth Light Mode visibility, and bundled Customer Storefront refinements. Verified Vite production build (`5.64s`, 0 errors). | Select scrollable sidebar concept from navigation preview |
+| 2026-12-03 | Added **User Location & Nearby Events** end-to-end: GeoJSON Point `location` + sparse `2dsphere` index on `Event`, `server/src/utils/geo.js` Haversine distance + city/venue coordinate inference, `GET /api/events?lat=&lng=&radiusKm=&sort=nearest`, `LocationContext`, **Events Near You** (`Home.jsx`), **Near Me + Radius** filters (`EventsExplore.jsx`), distance badges + Google Maps links (`EventCard.jsx`, `EventDetail.jsx`), organizer **Pin My Location** controls (`CreateEvent.jsx`, `EventDetailManage.jsx`), plus synced docs (`README`, `NOTES`, `ARCHITECTURE`, `BACKEND_ARCHITECTURE`, `HOW_IT_WORKS`, `PRODUCT`, `AGENTS`, `PROJECT_STATUS`). Verified `97/97` Jest tests across `8` suites (`71.2s`) & Vite build (`2.38s`). | Push updates & redeploy Vercel / Render |
 
 ## Resume claims checklist (add ONLY after it is built and tested)
 

@@ -75,6 +75,11 @@ Payments can confirm through **two concurrent paths**:
 - `generateSignedQrToken` encodes ticket metadata and signs it with HMAC-SHA256 (`QR_SIGNING_SECRET`) so QR tokens cannot be forged offline.
 - `checkInTicket` verifies the HMAC signature, checks organizer membership authorization via `Membership`, transitions `VALID` → `USED` atomically, and rejects any repeat scan with HTTP `409`.
 
+### D. Geospatial Proximity & Venue Coordinate Inference (`server/src/utils/geo.js` & `services/event.service.js`)
+- `Event` stores optional GeoJSON Point coordinates (`location: { type: 'Point', coordinates: [lng, lat] }`, `default: undefined`) indexed by a sparse `2dsphere` index.
+- When organizers omit explicit `latitude`/`longitude`, `createEvent`/`updateEvent` and query-time `resolveEventCoordinates` automatically match specific landmarks (e.g., BKC, Lower Parel, Andheri, Vagator, Indiranagar, HICC) and Indian cities cleanly without third-party geocoding API dependencies.
+- `GET /api/events?lat=&lng=&radiusKm=&sort=nearest` validates coordinates (`-90..90`, `-180..180`), calculates Haversine great-circle distances (`distanceKm`), filters by radius prior to pagination, and enriches `meta.userLocation.nearestCity`.
+
 ---
 
 ## 4. Production Security Checklist
@@ -98,5 +103,5 @@ Payments can confirm through **two concurrent paths**:
 2. `server/src/config/env.js` & `server/src/config/db.js` — Config safety & database connection.
 3. `server/src/middleware/` (`auth`, `org`, `validate`, `rateLimit`, `error`) — Request guards.
 4. `server/src/models/` — MongoDB document structure & relational references.
-5. `server/src/services/booking.service.js` -> `payment.service.js` -> `ticket.service.js` — Core transactional ticketing engine.
+5. `server/src/services/booking.service.js` -> `payment.service.js` -> `ticket.service.js` -> `event.service.js` & `utils/geo.js` — Core transactional ticketing & geo discovery engine.
 6. `server/tests/*.test.js` — Real integration tests against MongoDB covering concurrency, webhook races, and security rules.

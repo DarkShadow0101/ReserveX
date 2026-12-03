@@ -8,14 +8,15 @@ ReserveX is a full-stack, multi-tenant event ticketing and venue check-in platfo
 
 ## 🛠️ Tech Stack & Architectural Decisions
 
-- **Frontend**: React 19 + Vite 8 + Tailwind CSS + Recharts + `qrcode.react` + `html5-qrcode`, supporting persistent **Dark (Obsidian)** & **Light (Gallery Daylight)** themes and lazy route code-splitting.
+- **Frontend**: React 19 + Vite 8 + Tailwind CSS + Recharts + `qrcode.react` + `html5-qrcode`, supporting persistent **Dark (Obsidian)** & **Light (Gallery Daylight)** themes with radial View Transition switching, browser geolocation + city-hub **Nearby Events** discovery, and lazy route code-splitting.
 - **Backend**: Node.js (CommonJS) + Express 5 + Zod (v4) validation.
-- **Database & ODM**: MongoDB Atlas (replica set) + Mongoose with multi-document ACID transactions (`session.withTransaction`) & atomic `$expr` capacity locks.
+- **Database & ODM**: MongoDB Atlas (replica set) + Mongoose with multi-document ACID transactions (`session.withTransaction`), atomic `$expr` capacity locks, and sparse GeoJSON `2dsphere` event coordinates.
+- **Geolocation & Proximity Search**: Haversine distance ranking (`?lat=&lng=&radiusKm=&sort=nearest`) paired with automatic city/venue coordinate inference (`server/src/utils/geo.js`).
 - **Authentication**: JWT with `httpOnly` cookie support + `Authorization: Bearer` header + `bcrypt` (10 rounds).
 - **Multi-Tenancy & RBAC**: Scoped `Membership` model per organization (`owner` | `staff`), `requireOrgRole` middleware, and transactional `ownerCount` last-owner protection.
 - **Payments & Webhooks**: Razorpay (order creation, HMAC-SHA256 checkout verification, and raw-body signed `WebhookEvent` deduplication).
 - **Digital Ticketing**: HMAC-SHA256 signed QR tokens (`base64url`) with strict single-use (`VALID` -> `USED`) gate check-in enforcement.
-- **Testing**: Jest + Supertest integration suite (`8` suites / `75` tests) against live MongoDB Atlas.
+- **Testing**: Jest + Supertest integration suite (`8` suites / `97` tests) against live MongoDB Atlas.
 
 ---
 
@@ -27,8 +28,9 @@ ReserveX/
 │   ├── src/
 │   │   ├── api/                # Axios client + endpoint wrappers
 │   │   ├── components/         # AuthShell, Customer cards, Organizer charts/nav, UI kit
-│   │   ├── context/            # AuthContext, OrgContext, ThemeContext, ToastContext
+│   │   ├── context/            # AuthContext, LocationContext, OrgContext, ThemeContext, ToastContext
 │   │   ├── pages/              # Customer (Home, Explore, Detail, Checkout, Wallet) & Organizer Studio
+│   │   ├── utils/              # currency.js, date.js, errors.js, geo.js
 │   │   └── routes/             # Lazy-split AppRoutes.jsx
 │   ├── .env.example
 │   └── package.json
@@ -40,10 +42,11 @@ ReserveX/
 │   │   ├── middleware/         # auth, errorHandler, requireOrgRole, rateLimit, validate
 │   │   ├── models/             # User, Org, Membership, Event, TicketType, Booking, Payment, Ticket, WebhookEvent
 │   │   ├── routes/             # Feature routers
-│   │   ├── seeds/              # seedDemo.js (idempotent demo events + INR tiers)
+│   │   ├── seeds/              # seedDemo.js (idempotent demo events + geo coords + INR tiers)
 │   │   ├── services/           # Transactional business logic
+│   │   ├── utils/              # errors.js, geo.js (Haversine & city coordinate inference)
 │   │   └── validators/         # Zod request schemas
-│   ├── tests/                  # 8 Jest + Supertest integration test suites (75 tests)
+│   ├── tests/                  # 8 Jest + Supertest integration test suites (97 tests)
 │   └── package.json
 ├── ARCHITECTURE.md             # Detailed backend engineering notes
 ├── BACKEND_ARCHITECTURE.md     # API security & deployment notes
@@ -79,7 +82,7 @@ npm run dev
 ```
 
 ### 4. Run Automated Backend Integration Tests
-Runs all `8` test suites (`75` tests) against MongoDB:
+Runs all `8` test suites (`97` tests) against MongoDB:
 ```bash
 cd server
 npm test
@@ -105,10 +108,10 @@ npm run build
 | **Orgs** | `GET` | `/api/organizations/me` | Logged In | List user's organizations and roles |
 | **Orgs** | `POST` | `/api/organizations/:id/members` | Owner | Add staff or co-owner by email |
 | **Orgs** | `DELETE`| `/api/organizations/:id/members/:userId` | Owner | Remove member (protected by last-owner guard) |
-| **Events** | `GET` | `/api/events` | Public | Search & list published events |
-| **Events** | `GET` | `/api/events/:id` | Public | Fetch published event details |
-| **Events** | `POST` | `/api/organizations/:id/events` | Owner/Staff | Create draft event |
-| **Events** | `PATCH`| `/api/events/:id` | Owner/Staff | Update event details |
+| **Events** | `GET` | `/api/events` | Public | Search, filter (`location`, `date`, `category`), and nearby sort (`lat`, `lng`, `radiusKm`, `sort=nearest`) |
+| **Events** | `GET` | `/api/events/:id` | Public | Fetch published event details (with venue coordinates) |
+| **Events** | `POST` | `/api/organizations/:id/events` | Owner/Staff | Create draft event (optional `latitude`/`longitude` or inferred from `venue`) |
+| **Events** | `PATCH`| `/api/events/:id` | Owner/Staff | Update event details & venue coordinates |
 | **Events** | `PATCH`| `/api/events/:id/publish` | Owner/Staff | Publish draft event |
 | **Events** | `PATCH`| `/api/events/:id/cancel` | Owner/Staff | Cancel event |
 | **Ticket Types**| `GET` | `/api/events/:id/ticket-types` | Public | List active ticket tiers for an event |
@@ -151,3 +154,6 @@ npm run build
 
 6. **Idempotent Webhooks & Payment Recovery**:
    Incoming Razorpay webhooks (`payment.captured`, `order.paid`) verify the raw-body HMAC-SHA256 signature against `RAZORPAY_WEBHOOK_SECRET`. Processed event IDs are persisted in a dedicated `WebhookEvent` collection to prevent duplicate execution when the gateway retries webhooks.
+
+7. **Location-Based Nearby Discovery & Distance Ranking**:
+   `Event` documents store optional GeoJSON Point coordinates (`location: { type: 'Point', coordinates: [lng, lat] }`) backed by a sparse `2dsphere` index. When an organizer creates an event with only a venue name (e.g., `"Bandra, Mumbai"`), `geo.js` infers hub coordinates automatically unless explicit GPS coordinates are pinned. Customer requests passing `?lat=&lng=&radiusKm=&sort=nearest` compute exact great-circle Haversine distances (`distanceKm`), filter within radius, and fall back gracefully to client-side city hub presets if browser GPS permission is declined.
