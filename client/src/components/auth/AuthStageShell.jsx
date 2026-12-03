@@ -65,7 +65,7 @@ export default function AuthStageShell({
             className={`hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border transition-all active:scale-95 ${
               isDark
                 ? 'bg-white/[0.06] hover:bg-white/[0.12] border-white/15 text-slate-200 hover:text-white'
-                : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:text-slate-950 shadow-xs'
+                : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:text-slate-950 shadow-sm'
             }`}
           >
             <Ticket className="w-3.5 h-3.5 text-[#D9381E]" />
@@ -76,7 +76,7 @@ export default function AuthStageShell({
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full backdrop-blur-md border transition-all active:scale-95 ${
               isDark
                 ? 'bg-black/45 hover:bg-black/65 border-white/15 text-slate-200 hover:text-white'
-                : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-800 hover:text-slate-950 shadow-xs'
+                : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-800 hover:text-slate-950 shadow-sm'
             }`}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -138,7 +138,7 @@ export default function AuthStageShell({
             <div className="hidden sm:grid grid-cols-2 gap-3 max-w-md mx-auto lg:mx-0 pt-1 text-left">
               <div
                 className={`px-3.5 py-3 rounded-xl backdrop-blur-md border space-y-1 ${
-                  isDark ? 'bg-black/45 border-white/15' : 'bg-white border-slate-200 shadow-xs'
+                  isDark ? 'bg-black/45 border-white/15' : 'bg-white border-slate-200 shadow-sm'
                 }`}
               >
                 <div className={`flex items-center gap-2 text-xs font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
@@ -151,7 +151,7 @@ export default function AuthStageShell({
               </div>
               <div
                 className={`px-3.5 py-3 rounded-xl backdrop-blur-md border space-y-1 ${
-                  isDark ? 'bg-black/45 border-white/15' : 'bg-white border-slate-200 shadow-xs'
+                  isDark ? 'bg-black/45 border-white/15' : 'bg-white border-slate-200 shadow-sm'
                 }`}
               >
                 <div className={`flex items-center gap-2 text-xs font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>

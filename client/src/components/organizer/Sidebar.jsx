@@ -293,7 +293,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
           />
 
           <div className="flex justify-end gap-3 pt-3">
-            <Button variant="outline" size="sm" onClick={() => setCreateOrgModalOpen(false)}>
+            <Button variant="secondary" size="sm" onClick={() => setCreateOrgModalOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" variant="ink" size="sm" loading={creating}>

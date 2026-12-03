@@ -12,9 +12,11 @@ export default function SelectDropdown({
   theme,
   variant = 'boxed',
   ariaLabel = 'Select option',
+  accent = 'coral',
   className = '',
   menuAlign = 'left'
 }) {
+  const isStudio = accent === 'studio';
   const { isDark: ctxDark } = useTheme();
   const isDark = theme === 'light' ? false : ctxDark;
 
@@ -72,14 +74,22 @@ export default function SelectDropdown({
           isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-slate-950'
         }`
       : isDark
-      ? `w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium cursor-pointer transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] ${
+      ? `w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium cursor-pointer transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 ${
+          isStudio ? 'focus-visible:ring-[#38BDF8]' : 'focus-visible:ring-[#FF4D2D]'
+        } ${
           open
-            ? 'bg-white/[0.08] border-[#FF4D2D] ring-2 ring-[#FF4D2D]/20 text-white'
+            ? isStudio
+              ? 'bg-white/[0.08] border-[#38BDF8] ring-2 ring-[#38BDF8]/20 text-white'
+              : 'bg-white/[0.08] border-[#FF4D2D] ring-2 ring-[#FF4D2D]/20 text-white'
             : 'bg-[#0B0D12] border-white/10 hover:border-white/25 text-slate-200'
         }`
-      : `w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium cursor-pointer transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9381E] ${
+      : `w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium cursor-pointer transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 ${
+          isStudio ? 'focus-visible:ring-[#0369A1]' : 'focus-visible:ring-[#D9381E]'
+        } ${
           open
-            ? 'bg-white border-[#D9381E] ring-2 ring-[#D9381E]/15 text-slate-950'
+            ? isStudio
+              ? 'bg-white border-[#0369A1] ring-2 ring-[#0369A1]/15 text-slate-950'
+              : 'bg-white border-[#D9381E] ring-2 ring-[#D9381E]/15 text-slate-950'
             : 'bg-white border-slate-900/12 hover:border-slate-900/25 text-slate-800'
         }`;
 
@@ -142,7 +152,11 @@ export default function SelectDropdown({
                 onClick={() => handleSelect(opt.value)}
                 className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left text-xs sm:text-sm font-medium transition-all active:scale-[0.98] cursor-pointer ${
                   isSelected
-                    ? 'bg-[#D9381E] text-white'
+                    ? isStudio
+                      ? isDark
+                        ? 'bg-[#38BDF8] text-[#0B0D13] font-bold'
+                        : 'bg-[#0369A1] text-white'
+                      : 'bg-[#D9381E] text-white'
                     : isHighlighted
                     ? isDark
                       ? 'bg-white/[0.1] text-white'
@@ -153,7 +167,13 @@ export default function SelectDropdown({
                 }`}
               >
                 <span className="truncate">{opt.label}</span>
-                {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-white" />}
+                {isSelected && (
+                  <Check
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isStudio && isDark ? 'text-[#0B0D13]' : 'text-white'
+                    }`}
+                  />
+                )}
               </button>
             );
           })}

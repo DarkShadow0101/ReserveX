@@ -74,7 +74,7 @@ export default function CreateEvent() {
       </Link>
 
       <div>
-        <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#FF4D2D]">
+        <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#0369A1] dark:text-[#7DD3FC]">
           Step 1 of 2
         </span>
         <h1 className="text-2xl sm:text-3xl font-sans font-bold text-white mt-1">
@@ -111,7 +111,7 @@ export default function CreateEvent() {
               placeholder="Describe the lineup, schedule, and gate entry guidelines..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3.5 text-sm text-white placeholder-slate-500 focus:border-[#5B45D6] focus:ring-1 focus:ring-[#5B45D6]"
+              className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3.5 text-sm text-white placeholder-slate-500 focus:border-[#0369A1] dark:focus:border-[#38BDF8] focus:ring-1 focus:ring-[#0369A1] dark:focus:ring-[#38BDF8]"
             />
           </div>
 
@@ -151,7 +151,7 @@ export default function CreateEvent() {
             </Link>
             <Button
               type="submit"
-              variant="primary"
+              variant="sky"
               size="md"
               loading={submitting}
               className="rounded-xl px-6"

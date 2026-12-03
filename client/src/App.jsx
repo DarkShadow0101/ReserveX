@@ -5,6 +5,7 @@ import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { OrgProvider } from './context/OrgContext';
 import AppRoutes from './routes/AppRoutes';
+import GlowLayer from './components/common/GlowLayer';
 
 /**
  * Main Application Root Component
@@ -23,6 +24,7 @@ export default function App() {
         <ToastProvider>
           <AuthProvider>
             <OrgProvider>
+              <GlowLayer />
               <AppRoutes />
             </OrgProvider>
           </AuthProvider>

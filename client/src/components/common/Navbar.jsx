@@ -60,9 +60,9 @@ export default function Navbar({ transparent = false }) {
     const el = document.getElementById('categories');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
-      el.classList.remove('animate-section-ping');
+      el.classList.remove('reveal-active');
       void el.offsetWidth;
-      el.classList.add('animate-section-ping');
+      el.classList.add('reveal-active');
     }
   };
 
@@ -87,30 +87,30 @@ export default function Navbar({ transparent = false }) {
   const isActive = (path) =>
     location.pathname === path || (path !== '/' && location.pathname.startsWith(`${path}/`));
 
-  const capsuleStyle = isDark
-    ? transparent && isHomePage && !isScrolled
-      ? 'bg-[#0C0E14]/80 border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_40px_rgba(0,0,0,0.55)]'
-      : 'bg-[#080A0F]/95 border-white/[0.16] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_18px_48px_rgba(0,0,0,0.82)]'
-    : transparent && isHomePage && !isScrolled
-    ? 'bg-white/90 border-slate-200 shadow-[0_10px_30px_rgba(15,23,42,0.06)]'
-    : 'bg-white/95 border-slate-200 shadow-[0_14px_38px_rgba(15,23,42,0.1)]';
-
   const navLinkClass = (active) =>
-    `px-3.5 py-1.5 rounded-full transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] ${
+    `px-3.5 py-1.5 rounded-full transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
       active
         ? isDark
-          ? 'bg-white/[0.12] text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
-          : 'bg-slate-900 text-white font-semibold shadow-sm'
+          ? 'bg-white/[0.10] text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+          : 'bg-indigo-500 text-white font-semibold shadow-[0_0_15px_rgba(99,102,241,0.4)]'
         : isDark
-        ? 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
-        : 'text-slate-700 hover:text-slate-950 hover:bg-slate-900/[0.06]'
+        ? 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+        : 'text-slate-600 hover:text-indigo-600 hover:bg-indigo-500/10'
     }`;
 
   return (
     <header className="fixed top-0 left-0 right-0 z-40 px-4 sm:px-6 pt-3 sm:pt-4 pointer-events-none">
-      {/* Machined Capsule Top Bar */}
+      {/* Glass Capsule Top Bar */}
       <div
-        className={`pointer-events-auto max-w-6xl mx-auto h-[58px] pl-4 pr-2.5 sm:pl-5 sm:pr-3 rounded-full border backdrop-blur-2xl transition-all duration-300 flex items-center justify-between gap-4 ${capsuleStyle}`}
+        className={`pointer-events-auto max-w-6xl mx-auto h-[58px] pl-4 pr-2.5 sm:pl-5 sm:pr-3 rounded-full border backdrop-blur-2xl transition-all duration-300 flex items-center justify-between gap-4 ${
+          isDark
+            ? transparent && isHomePage && !isScrolled
+              ? 'bg-white/[0.06] border-white/[0.10] shadow-[0_20px_40px_rgba(0,0,0,0.6)]'
+              : 'bg-white/[0.08] border-white/[0.12] shadow-[0_20px_50px_rgba(0,0,0,0.7)]'
+            : transparent && isHomePage && !isScrolled
+            ? 'bg-white/90 border-slate-200 shadow-[0_10px_30px_rgba(15,23,42,0.06)]'
+            : 'bg-white/95 border-slate-200 shadow-[0_14px_38px_rgba(15,23,42,0.1)]'
+        }`}
       >
         <Logo />
 
@@ -119,8 +119,8 @@ export default function Navbar({ transparent = false }) {
           aria-label="Primary navigation"
           className={`hidden lg:flex items-center gap-0.5 rounded-full p-1 text-[13px] font-medium border ${
             isDark
-              ? 'bg-white/[0.035] border-white/[0.08]'
-              : 'bg-slate-900/[0.04] border-slate-900/[0.08]'
+              ? 'bg-white/[0.03] border-white/[0.06]'
+              : 'bg-slate-900/[0.03] border-slate-900/[0.06]'
           }`}
         >
           <Link to="/events" className={navLinkClass(isActive('/events'))}>
@@ -133,7 +133,7 @@ export default function Navbar({ transparent = false }) {
             My Tickets
           </Link>
           <Link to="/organizer" className={`inline-flex items-center gap-1.5 ${navLinkClass(isActive('/organizer'))}`}>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D9381E]" aria-hidden="true" />
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" aria-hidden="true" />
             <span>For Organizers</span>
           </Link>
         </nav>
@@ -145,34 +145,34 @@ export default function Navbar({ transparent = false }) {
         >
           <Link
             to="/events"
-            className={`transition-transform active:scale-95 ${
-              isActive('/events') ? 'font-semibold underline' : ''
-            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-slate-950'}`}
+            className={`transition-all active:scale-95 ${
+              isActive('/events') ? 'font-semibold underline text-indigo-600' : ''
+            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-indigo-600'}`}
           >
             Explore
           </Link>
           <a
             href="#categories"
             onClick={handleCategoriesClick}
-            className={`transition-transform active:scale-95 ${
-              isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-slate-950'
+            className={`transition-all active:scale-95 ${
+              isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-indigo-600'
             }`}
           >
             Categories
           </a>
           <Link
             to="/my-tickets"
-            className={`transition-transform active:scale-95 ${
-              isActive('/my-tickets') ? 'font-semibold underline' : ''
-            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-slate-950'}`}
+            className={`transition-all active:scale-95 ${
+              isActive('/my-tickets') ? 'font-semibold underline text-indigo-600' : ''
+            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-indigo-600'}`}
           >
             Tickets
           </Link>
           <Link
             to="/organizer"
-            className={`transition-transform active:scale-95 ${
-              isActive('/organizer') ? 'font-semibold underline' : ''
-            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-slate-950'}`}
+            className={`transition-all active:scale-95 ${
+              isActive('/organizer') ? 'font-semibold underline text-indigo-600' : ''
+            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-indigo-600'}`}
           >
             Organizers
           </Link>
@@ -189,13 +189,16 @@ export default function Navbar({ transparent = false }) {
                 aria-expanded={userMenuOpen}
                 aria-haspopup="menu"
                 onClick={() => setUserMenuOpen((prev) => !prev)}
-                className={`flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border transition-all active:scale-95 cursor-pointer text-xs sm:text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] ${
+                className={`flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border transition-all active:scale-95 cursor-pointer text-xs sm:text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   isDark
                     ? 'bg-white/[0.07] hover:bg-white/[0.13] border-white/15 text-white'
                     : 'bg-slate-900/[0.06] hover:bg-slate-900/[0.11] border-slate-900/12 text-slate-900'
                 }`}
               >
-                <div className="w-7 h-7 rounded-full bg-[#D9381E] flex items-center justify-center font-bold text-xs text-white">
+                <div
+                  data-photo-overlay="true"
+                  className="w-7 h-7 rounded-full bg-gradient-to-r from-sky-500 to-cyan-600 flex items-center justify-center font-bold text-xs text-white"
+                >
                   {user.fullName ? user.fullName[0].toUpperCase() : 'U'}
                 </div>
                 <span className="max-w-[110px] truncate">{user.fullName || user.email}</span>
@@ -211,7 +214,7 @@ export default function Navbar({ transparent = false }) {
                   role="menu"
                   className={`animate-dropdown-in absolute right-0 mt-3 w-60 rounded-2xl shadow-2xl border py-2 z-50 ${
                     isDark
-                      ? 'bg-[#101219] text-[#F4F1EA] border-white/15'
+                      ? 'glass text-[#F4F1EA] border-white/10'
                       : 'bg-white text-slate-900 border-slate-900/12'
                   }`}
                   onClick={() => setUserMenuOpen(false)}
@@ -219,7 +222,7 @@ export default function Navbar({ transparent = false }) {
                   <div className={`px-4 py-2.5 border-b ${isDark ? 'border-white/10' : 'border-slate-900/10'}`}>
                     <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Signed in as</p>
                     <p className="text-sm font-semibold truncate mt-0.5">{user.email}</p>
-                    <span className="inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-[#D9381E]/15 text-[#D9381E] border border-[#D9381E]/30">
+                    <span className="inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
                       {user.role}
                     </span>
                   </div>
@@ -230,7 +233,7 @@ export default function Navbar({ transparent = false }) {
                       isDark ? 'text-slate-200 hover:bg-white/[0.06] hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                     }`}
                   >
-                    <Ticket className="w-4 h-4 text-[#D9381E]" /> My Tickets
+                    <Ticket className="w-4 h-4 text-indigo-400" /> My Tickets
                   </Link>
                   <Link
                     to="/my-bookings"
@@ -245,7 +248,7 @@ export default function Navbar({ transparent = false }) {
 
                   <Link
                     to="/organizer"
-                    className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-[#D9381E] hover:bg-[#D9381E]/10 transition-colors"
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-indigo-400 hover:bg-indigo-500/10 transition-colors"
                   >
                     <ShieldCheck className="w-4 h-4" /> Organizer Studio
                   </Link>
@@ -255,7 +258,7 @@ export default function Navbar({ transparent = false }) {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-rose-500 hover:bg-rose-500/10 text-left cursor-pointer transition-colors"
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-rose-400 hover:bg-rose-500/10 text-left cursor-pointer transition-colors"
                   >
                     <LogOut className="w-4 h-4" /> Sign Out
                   </button>
@@ -266,24 +269,24 @@ export default function Navbar({ transparent = false }) {
             <div className="flex items-center gap-1.5">
               <Link
                 to="/login"
-                className={`px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] ${
+                className={`px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   isDark
                     ? 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
-                    : 'text-slate-700 hover:text-slate-950 hover:bg-slate-900/[0.06]'
+                    : 'text-slate-700 hover:text-indigo-600 hover:bg-indigo-500/10'
                 }`}
               >
                 Sign In
               </Link>
               <Link
                 to="/register"
-                className={`group inline-flex items-center gap-1.5 pl-4 pr-3 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] ${
+                className={`group inline-flex items-center gap-1.5 pl-4 pr-3 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   isDark
-                    ? 'bg-[#F4F1EA] hover:bg-white text-[#060709] shadow-[0_4px_16px_rgba(244,241,234,0.18)]'
-                    : 'bg-slate-900 hover:bg-slate-800 text-white shadow-sm'
+                    ? 'bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white shadow-[0_0_20px_rgba(99,102,241,0.4)]'
+                    : 'bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white shadow-[0_0_20px_rgba(99,102,241,0.4)]'
                 }`}
               >
                 <span>Get Started</span>
-                <span className="w-5 h-5 rounded-full bg-[#D9381E] text-white flex items-center justify-center transition-transform duration-150 group-hover:translate-x-0.5">
+                <span className="w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center transition-transform duration-150 group-hover:translate-x-0.5">
                   <ArrowRight className="w-3 h-3" />
                 </span>
               </Link>
@@ -297,10 +300,10 @@ export default function Navbar({ transparent = false }) {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className={`p-2 rounded-full transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] ${
+            className={`p-2 rounded-full transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
               isDark
                 ? 'text-slate-200 hover:text-white hover:bg-white/[0.06]'
-                : 'text-slate-700 hover:text-slate-950 hover:bg-slate-900/[0.06]'
+                : 'text-slate-700 hover:text-indigo-600 hover:bg-indigo-500/10'
             }`}
             aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileMenuOpen}
@@ -315,37 +318,37 @@ export default function Navbar({ transparent = false }) {
         <div
           className={`pointer-events-auto animate-dropdown-in md:hidden max-w-6xl mx-auto mt-2 rounded-2xl backdrop-blur-xl border px-5 pt-3 pb-5 space-y-2 shadow-2xl ${
             isDark
-              ? 'bg-[#090A0E]/95 border-white/15 text-slate-200'
+              ? 'glass text-slate-200 border-white/10'
               : 'bg-white/95 border-slate-200 text-slate-800'
           }`}
         >
           <Link
             to="/events"
             onClick={() => setMobileMenuOpen(false)}
-            className="block py-2 font-medium hover:text-[#D9381E] transition-colors"
+            className="block py-2 font-medium hover:text-indigo-400 transition-colors"
           >
             Explore Events
           </Link>
           <a
             href="#categories"
             onClick={handleCategoriesClick}
-            className="block py-2 font-medium hover:text-[#D9381E] transition-colors"
+            className="block py-2 font-medium hover:text-indigo-400 transition-colors"
           >
             Categories
           </a>
           <Link
             to="/my-tickets"
             onClick={() => setMobileMenuOpen(false)}
-            className="block py-2 font-medium hover:text-[#D9381E] transition-colors"
+            className="block py-2 font-medium hover:text-indigo-400 transition-colors"
           >
             My Tickets
           </Link>
           <Link
             to="/organizer"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-2 py-2 text-[#D9381E] font-semibold"
+            className="flex items-center gap-2 py-2 text-indigo-400 font-semibold"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D9381E]" aria-hidden="true" />
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" aria-hidden="true" />
             For Organizers
           </Link>
 

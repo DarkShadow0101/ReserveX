@@ -91,6 +91,7 @@ export default function TicketsManage() {
                 options={events.map((ev) => ({ value: ev._id, label: ev.title }))}
                 icon={Calendar}
                 variant="boxed"
+                accent="studio"
                 menuAlign="right"
                 ariaLabel="Select event"
               />

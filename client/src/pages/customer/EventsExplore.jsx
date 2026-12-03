@@ -7,6 +7,7 @@ import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import Button from '../../components/ui/Button';
 import SelectDropdown from '../../components/ui/SelectDropdown';
 import { useToast } from '../../context/ToastContext';
+import useScrollReveal from '../../hooks/useScrollReveal';
 
 const LOCATION_OPTIONS = [
   { value: '', label: 'All Cities' },
@@ -50,6 +51,9 @@ export default function EventsExplore() {
   const [dateFilter, setDateFilter] = useState(searchParams.get('date') || '');
   const [categoryFilter, setCategoryFilter] = useState(searchParams.get('category') || '');
   const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'soonest');
+
+  // Re-run scroll-reveal observer when results change
+  useScrollReveal({ threshold: 0.1, rootMargin: '0px 0px -80px 0px' });
 
   const searchKeyword = searchParams.get('search') || '';
   const locationParam = searchParams.get('location') || '';
@@ -123,17 +127,17 @@ export default function EventsExplore() {
   return (
     <div className="pt-28 pb-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
       {/* Editorial Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-8">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-8 reveal reveal-delay-1">
         <div className="space-y-2">
           <h1 className="font-display uppercase text-4xl sm:text-5xl font-bold text-white tracking-tight">
             Discover Events
           </h1>
-          <p className="text-sm text-slate-400 max-w-xl">
+          <p className="text-sm text-slate-300 max-w-xl">
             Browse upcoming live concerts, comedy shows, sports, and festivals across India.
           </p>
         </div>
 
-        <div className="text-xs font-mono text-slate-400">
+        <div className="text-xs font-mono text-slate-400 reveal reveal-delay-2">
           {!loading && (
             <span>
               Showing <strong className="text-white">{sortedEvents.length}</strong> published{' '}
@@ -143,13 +147,13 @@ export default function EventsExplore() {
         </div>
       </div>
 
-      {/* Obsidian Search, Filter & Sort Bar */}
+      {/* Glass Search, Filter & Sort Bar */}
       <form
         onSubmit={handleApplyFilters}
-        className="bg-[#101219] p-3 rounded-2xl border border-white/15 shadow-card grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center"
+        className="glass-card p-3 rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center reveal reveal-delay-2"
       >
-        <div className="lg:col-span-4 relative flex items-center bg-[#090A0E] border border-white/10 rounded-xl px-3.5 py-2.5 focus-within:border-[#FF4D2D]">
-          <Search className="w-4 h-4 text-[#FF4D2D] shrink-0 mr-2.5" />
+        <div className="lg:col-span-4 relative flex items-center bg-[#090A0E]/60 border border-white/10 rounded-xl px-3.5 py-2.5 focus-within:border-indigo-400/60 backdrop-blur-sm">
+          <Search className="w-4 h-4 text-indigo-400 shrink-0 mr-2.5" />
           <input
             type="text"
             aria-label="Search events"
@@ -166,7 +170,7 @@ export default function EventsExplore() {
             onChange={setLocationFilter}
             options={LOCATION_OPTIONS}
             icon={MapPin}
-            iconClassName="text-[#FF4D2D]"
+            iconClassName="text-indigo-400"
             theme="dark"
             variant="boxed"
             ariaLabel="Filter by location"
@@ -218,7 +222,7 @@ export default function EventsExplore() {
       </form>
 
       {/* Secondary Sort Strip */}
-      <div className="flex items-center justify-end -mt-4">
+      <div className="flex items-center justify-end -mt-4 reveal reveal-delay-3">
         <div className="w-44">
           <SelectDropdown
             value={sortBy}
@@ -239,18 +243,23 @@ export default function EventsExplore() {
       ) : sortedEvents.length > 0 ? (
         <div
           key={`${searchKeyword}-${locationParam}-${dateParam}-${categoryParam}-${sortBy}`}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 animate-swap-in"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"
         >
-          {sortedEvents.map((event) => (
-            <EventCard key={event._id || event.id} event={event} variant="dark-grid" />
+          {sortedEvents.map((event, idx) => (
+            <EventCard
+              key={event._id || event.id}
+              event={event}
+              variant="dark-grid"
+              className={`reveal reveal-delay-${(idx % 3) + 1}`}
+            />
           ))}
         </div>
       ) : (
         <div
           key="empty-events"
-          className="animate-swap-in text-center py-24 bg-[#0C1018]/78 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-8 space-y-4 shadow-card"
+          className="animate-swap-in text-center py-24 glass-card rounded-2xl p-8 space-y-4"
         >
-          <div className="w-16 h-16 rounded-full bg-[#FF4D2D]/15 border border-[#FF4D2D]/30 text-[#FF4D2D] flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto">
             <Search className="w-8 h-8" />
           </div>
           <h2 className="text-xl font-sans font-bold text-white">No matching events found</h2>

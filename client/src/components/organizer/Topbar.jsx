@@ -1,16 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Search, Menu, LogOut, ExternalLink } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Search, Menu, LogOut, ExternalLink, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import ThemeToggle from '../common/ThemeToggle';
 
 export default function Topbar({ onToggleMobile }) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, logout } = useAuth();
   const { showToast } = useToast();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
   const profileRef = useRef(null);
+
+  useEffect(() => {
+    setSearchQuery(searchParams.get('q') || '');
+  }, [searchParams]);
 
   useEffect(() => {
     if (!profileOpen) return undefined;
@@ -59,20 +65,37 @@ export default function Topbar({ onToggleMobile }) {
           <span>Menu</span>
         </button>
 
-        <div className="relative w-full hidden sm:block">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = searchQuery.trim();
+            navigate(q ? `/organizer/events?q=${encodeURIComponent(q)}` : '/organizer/events');
+          }}
+          className="relative w-full hidden sm:block"
+        >
           <Search className="w-4 h-4 text-[var(--rx-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             aria-label="Search organizer events"
-            placeholder="Search events or bookings..."
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && e.currentTarget.value.trim()) {
-                navigate('/organizer/events');
-              }
-            }}
-            className="w-full bg-[var(--rx-control-bg)] border border-[var(--rx-control-border)] rounded-full pl-10 pr-4 py-2 text-xs sm:text-sm text-[var(--rx-text)] placeholder-slate-400"
+            placeholder="Search events or venues..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-[var(--rx-control-bg)] border border-[var(--rx-control-border)] rounded-full pl-10 pr-9 py-2 text-xs sm:text-sm text-[var(--rx-text)] placeholder-slate-400"
           />
-        </div>
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                navigate('/organizer/events');
+              }}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[var(--rx-muted)] hover:text-[var(--rx-text)] cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </form>
       </div>
 
       {/* Right: Theme Toggle, Gate Scanner shortcut & Profile menu */}

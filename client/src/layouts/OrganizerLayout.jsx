@@ -77,7 +77,7 @@ export default function OrganizerLayout() {
     return (
       <div className="organizer-studio min-h-screen flex items-center justify-center p-4">
         <div className="rx-panel-elevated rounded-2xl p-8 max-w-md w-full text-center space-y-6">
-          <div className="w-16 h-16 rounded-2xl bg-[#EFEAFF] text-[#5B45D6] flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 rounded-2xl bg-[#E0F2FE] dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#38BDF8] flex items-center justify-center mx-auto">
             <Building2 className="w-8 h-8" />
           </div>
           <div>

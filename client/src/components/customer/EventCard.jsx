@@ -28,7 +28,7 @@ function getCompactPriceLabel(ticketTypes) {
   return formatPaiseToINR(minPrice);
 }
 
-export default function EventCard({ event, variant = 'default' }) {
+export default function EventCard({ event, variant = 'default', className = '' }) {
   const { showToast } = useToast();
   const eventKey = String(event._id || event.id || event.title || '');
   const [isFavorite, setIsFavorite] = useState(() => readSavedFavorites().includes(eventKey));
@@ -75,12 +75,12 @@ export default function EventCard({ event, variant = 'default' }) {
       .toLowerCase()
       .match(/comedy|standup|laughter/) !== null);
 
-  // REFINED 3B EQUAL BENTO CARD (Used in the 3-column Home fold grid)
+  // REFINED GLASS BENTO CARD (Used in the 3-column Home fold grid)
   if (variant === 'bento-open') {
     return (
       <article
         data-photo-overlay="true"
-        className="group relative h-48 sm:h-52 rounded-2xl overflow-hidden bg-[#101219] border border-white/15 hover:border-white/35 focus-within:ring-2 focus-within:ring-[#FF4D2D] shadow-card transition-all duration-300 active:scale-[0.985] flex flex-col justify-between p-4"
+        className={`group relative h-48 sm:h-52 rounded-2xl overflow-hidden glass-card transition-all duration-300 active:scale-[0.985] flex flex-col justify-between p-4 ${className}`}
       >
         <Link
           to={eventHref}
@@ -105,7 +105,7 @@ export default function EventCard({ event, variant = 'default' }) {
 
         {/* Top Row: High-Contrast Live Pill + Date Tag */}
         <div className="relative z-20 pointer-events-none flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#10B981] text-[#04140D] font-mono text-[11px] font-bold uppercase tracking-wider shadow-sm">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500 text-[#04140D] font-mono text-[11px] font-bold uppercase tracking-wider shadow-sm">
             <span className="w-1.5 h-1.5 rounded-full bg-[#04140D]" />
             OPEN
           </span>
@@ -120,7 +120,7 @@ export default function EventCard({ event, variant = 'default' }) {
         {/* Bottom Metadata Row: Title + City on Left, Price on Right */}
         <div className="relative z-20 pointer-events-none flex items-end justify-between gap-3 pt-8">
           <div className="min-w-0">
-            <h3 className="font-sans text-base sm:text-lg font-bold tracking-tight text-white truncate group-hover:text-[#F4F1EA]">
+            <h3 className="font-sans text-base sm:text-lg font-bold tracking-tight text-white truncate group-hover:text-indigo-300 transition-colors">
               {event.title}
             </h3>
             <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-300 truncate">
@@ -130,7 +130,7 @@ export default function EventCard({ event, variant = 'default' }) {
           </div>
 
           <div className="text-right shrink-0">
-            <span className="block font-mono text-[11px] uppercase tracking-wider text-slate-300 leading-none mb-0.5">
+            <span className="block font-mono text-[11px] uppercase tracking-wider text-slate-400 leading-none mb-0.5">
               {minPriceFormatted.startsWith('₹') ? 'From' : ''}
             </span>
             <span className="font-mono text-sm sm:text-base font-bold text-white">
@@ -142,9 +142,11 @@ export default function EventCard({ event, variant = 'default' }) {
     );
   }
 
-  // GRID CARD (Used in EventsExplore)
+  // GRID CARD (Used in EventsExplore) — glass with hover glow
   return (
-    <article className="group relative bg-[#101219] rounded-2xl overflow-hidden border border-white/10 hover:border-[#FF4D2D]/55 shadow-soft hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-300 flex flex-col">
+    <article
+      className={`group relative glass-card rounded-2xl overflow-hidden transition-all duration-300 flex flex-col ${className}`}
+    >
       <Link data-photo-overlay="true" to={eventHref} className="relative aspect-[16/10] overflow-hidden bg-[#060709] block">
         <img
           src={imgSrc}
@@ -155,14 +157,14 @@ export default function EventCard({ event, variant = 'default' }) {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#101219] via-[#060709]/25 to-black/25 pointer-events-none" />
 
-        <div className="absolute top-3.5 left-3.5 bg-[#090A0E]/90 text-white rounded-xl px-3 py-1.5 text-center border border-white/15 select-none">
+        <div className="absolute top-3.5 left-3.5 bg-[#090A0E]/90 text-white rounded-xl px-3 py-1.5 text-center border border-white/15 select-none backdrop-blur-sm">
           <span className="block font-mono text-[9px] font-bold tracking-widest text-slate-300">
             {dateBadge.day}
           </span>
           <span className="block font-mono text-base font-bold leading-tight text-white">
             {dateBadge.date}
           </span>
-          <span className="block font-mono text-[9px] font-bold tracking-wider text-[#FF4D2D]">
+          <span className="block font-mono text-[9px] font-bold tracking-wider text-indigo-400">
             {dateBadge.month}
           </span>
         </div>
@@ -171,10 +173,10 @@ export default function EventCard({ event, variant = 'default' }) {
           type="button"
           onClick={toggleFavorite}
           aria-label={isFavorite ? 'Remove from favorites' : 'Save to favorites'}
-          className={`absolute top-3.5 right-3.5 p-2 rounded-full border transition-all duration-200 active:scale-125 cursor-pointer ${
+          className={`absolute top-3.5 right-3.5 p-2.5 rounded-full border transition-all duration-200 active:scale-110 cursor-pointer backdrop-blur-sm ${
             isFavorite
-              ? 'bg-[#D9381E] border-[#D9381E] text-white scale-105'
-              : 'bg-[#090A0E]/75 border-white/15 text-white/85 hover:bg-[#090A0E] hover:text-white'
+              ? 'bg-indigo-500 border-indigo-500 text-white scale-105 shadow-[0_0_15px_rgba(99,102,241,0.5)]'
+              : 'bg-white/[0.08] border-white/15 text-white/85 hover:bg-white/[0.15] hover:text-white'
           }`}
         >
           <Heart className={`w-4 h-4 transition-transform ${isFavorite ? 'fill-current scale-110' : ''}`} />
@@ -182,7 +184,7 @@ export default function EventCard({ event, variant = 'default' }) {
 
         {event.isDemo && (
           <div className="absolute bottom-3 right-3.5">
-            <span className="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-semibold uppercase tracking-wider bg-[#090A0E]/85 text-slate-200 border border-white/15">
+            <span className="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-semibold uppercase tracking-wider bg-[#090A0E]/85 text-slate-200 border border-white/15 backdrop-blur-sm">
               Demo Preview
             </span>
           </div>
@@ -192,13 +194,13 @@ export default function EventCard({ event, variant = 'default' }) {
       <div className="p-5 flex-1 flex flex-col justify-between">
         <div>
           <Link to={eventHref} className="block">
-            <h3 className="text-lg font-sans font-bold tracking-tight text-white group-hover:text-[#D9381E] transition-colors line-clamp-1">
+            <h3 className="text-lg font-sans font-bold tracking-tight text-white group-hover:text-indigo-300 transition-colors line-clamp-1">
               {event.title}
             </h3>
           </Link>
 
           <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
-            <MapPin className="w-3.5 h-3.5 text-[#D9381E] shrink-0" />
+            <MapPin className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
             <span className="truncate">{event.venue || 'Venue to be announced'}</span>
           </div>
         </div>
@@ -212,17 +214,17 @@ export default function EventCard({ event, variant = 'default' }) {
           </div>
 
           {verifiedAttendeeCount ? (
-            <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-slate-300 bg-white/[0.06] px-2.5 py-1 rounded-full">
-              <Users className="w-3.5 h-3.5 text-[#10B981]" />
+            <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-slate-300 bg-white/[0.06] px-2.5 py-1 rounded-full backdrop-blur-sm">
+              <Users className="w-3.5 h-3.5 text-emerald-400" />
               <span>{verifiedAttendeeCount}</span>
             </div>
           ) : (
             <Link
               to={eventHref}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 group-hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 group-hover:text-indigo-300 transition-colors"
             >
               <span>View Event</span>
-              <span className="w-7 h-7 rounded-full bg-[#D9381E] text-white flex items-center justify-center group-hover:translate-x-0.5 transition-transform">
+              <span className="w-7 h-7 rounded-full bg-indigo-500 text-white flex items-center justify-center group-hover:translate-x-0.5 transition-transform shadow-[0_0_15px_rgba(99,102,241,0.4)]">
                 <ArrowRight className="w-3.5 h-3.5" />
               </span>
             </Link>

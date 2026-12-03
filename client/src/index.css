@@ -680,3 +680,15 @@ html.light .organizer-studio [data-avatar-badge='true'] {
   background-color: #181b22 !important;
   color: #ffffff !important;
 }
+
+.organizer-studio button[class*='border-indigo-500']:not([class*='text-rose-']) {
+  background-color: var(--rx-control-bg);
+  border-color: var(--rx-control-border);
+  color: var(--rx-text);
+}
+
+.organizer-studio button[class*='border-indigo-500']:not([class*='text-rose-']):hover {
+  background-color: var(--rx-card-subtle);
+  border-color: var(--rx-focus);
+  color: var(--rx-focus);
+}

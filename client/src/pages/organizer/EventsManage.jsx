@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Calendar, MapPin, Search, Edit3, Eye, MoreHorizontal, ArrowUpRight } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Plus, Calendar, MapPin, Search, Edit3, ArrowUpRight, X } from 'lucide-react';
 import { organizationsApi } from '../../api/organizations.api';
 import { useOrg } from '../../context/OrgContext';
 import { formatEventDate } from '../../utils/date';
@@ -10,13 +10,18 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 
 export default function EventsManage() {
-  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { activeOrg, activeOrgId } = useOrg();
 
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
+
+  useEffect(() => {
+    const q = searchParams.get('q') || '';
+    setSearch(q);
+  }, [searchParams]);
 
   useEffect(() => {
     async function loadEvents() {
@@ -87,14 +92,36 @@ export default function EventsManage() {
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search events..."
+            aria-label="Filter organization events"
+            placeholder="Search events or venues..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[#090A0E] border border-white/15 text-xs text-white placeholder-slate-500 rounded-xl pl-9 pr-3 py-2 focus:border-[#5B45D6]"
+            onChange={(e) => {
+              const nextVal = e.target.value;
+              setSearch(nextVal);
+              if (nextVal.trim()) {
+                setSearchParams({ q: nextVal }, { replace: true });
+              } else {
+                setSearchParams({}, { replace: true });
+              }
+            }}
+            className="w-full bg-[#090A0E] border border-white/15 text-xs text-white placeholder-slate-400 rounded-xl pl-9 pr-8 py-2 focus:border-[#0369A1] dark:focus:border-[#38BDF8]"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setSearchParams({}, { replace: true });
+              }}
+              aria-label="Clear event filter"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -186,7 +213,7 @@ export default function EventsManage() {
         </div>
       ) : (
         <div className="text-center py-20 bg-[#12151E] rounded-2xl border border-dashed border-white/10 p-8 space-y-4">
-          <div className="w-16 h-16 rounded-full bg-[#FF4D2D]/15 text-[#FF4D2D] flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 rounded-full bg-[#E0F2FE] dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#38BDF8] flex items-center justify-center mx-auto">
             <Calendar className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-bold text-white">No events found</h3>
@@ -194,7 +221,7 @@ export default function EventsManage() {
             {search ? 'Try adjusting your search criteria.' : 'Create your first event to get started.'}
           </p>
           <Link to="/organizer/events/new">
-            <Button variant="primary" size="sm">
+            <Button variant="sky" size="sm" className="rounded-full">
               <Plus className="w-4 h-4 mr-1" /> Create Event
             </Button>
           </Link>

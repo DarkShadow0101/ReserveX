@@ -193,7 +193,7 @@ export default function TeamManage() {
                             value={m.role}
                             disabled={updatingRoleUserId === userId}
                             onChange={(e) => handleRoleChange(userId, e.target.value)}
-                            className="bg-[#090A0E] border border-white/15 rounded-lg px-2.5 py-1 text-[11px] font-mono font-bold uppercase text-white focus:border-[#5B45D6] cursor-pointer"
+                            className="bg-[#090A0E] border border-white/15 rounded-lg px-2.5 py-1 text-[11px] font-mono font-bold uppercase text-white focus:border-[#EA580C] dark:focus:border-[#FDBA74] cursor-pointer"
                           >
                             <option value="staff">STAFF</option>
                             <option value="owner">OWNER</option>
@@ -269,15 +269,16 @@ export default function TeamManage() {
               ]}
               icon={Shield}
               variant="boxed"
+              accent="studio"
               ariaLabel="Select member role"
             />
           </div>
 
           <div className="flex justify-end gap-3 pt-3 border-t border-white/10">
-            <Button variant="outline" size="sm" onClick={handleCloseAddModal}>
+            <Button variant="secondary" size="sm" onClick={handleCloseAddModal}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" size="sm" loading={adding}>
+            <Button type="submit" variant="tangerine" size="sm" loading={adding} className="rounded-xl">
               Add to Team
             </Button>
           </div>
@@ -298,7 +299,7 @@ export default function TeamManage() {
           </p>
           <div className="flex justify-end gap-3 pt-2">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={removing}
               onClick={() => setMemberToRemove(null)}

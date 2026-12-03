@@ -138,8 +138,8 @@ export default function CheckInScanner() {
             Scan attendee QR passes via live camera or validate signed tokens manually.
           </p>
         </div>
-        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 font-mono text-[11px] font-semibold uppercase self-start">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#D1FAE5] dark:bg-[#10B981]/15 text-[#047857] dark:text-[#6EE7B7] border border-[#047857]/20 dark:border-[#10B981]/30 font-mono text-[11px] font-semibold uppercase self-start">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#047857] dark:bg-[#10B981]" />
           Single-Use Enforcement Active
         </span>
       </div>
@@ -178,7 +178,17 @@ export default function CheckInScanner() {
 
             <div className="flex-1 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-mono text-base font-bold uppercase tracking-wide text-white">
+                <h3
+                  className={`font-mono text-base font-bold uppercase tracking-wide ${
+                    isDark
+                      ? 'text-white'
+                      : scanResult.type === 'success'
+                      ? 'text-emerald-950'
+                      : scanResult.type === 'warning'
+                      ? 'text-amber-950'
+                      : 'text-rose-950'
+                  }`}
+                >
                   {scanResult.type === 'success'
                     ? 'VALIDATED: ADMIT ATTENDEE'
                     : scanResult.type === 'warning'
@@ -186,34 +196,40 @@ export default function CheckInScanner() {
                     : 'INVALID PASS'}
                 </h3>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => setScanResult(null)}
-                  className="text-xs border-white/15 bg-white/[0.06]"
+                  className="text-xs rounded-full"
                 >
                   Clear & Scan Next
                 </Button>
               </div>
 
-              <p className="text-xs font-medium text-slate-200">{scanResult.message}</p>
+              <p className={`text-xs font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                {scanResult.message}
+              </p>
 
               {scanResult.ticket && (
-                <div className="bg-[#090A0E] rounded-xl p-4 mt-3 border border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                <div
+                  className={`rounded-xl p-4 mt-3 border grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs ${
+                    isDark ? 'bg-[#090A0E] border-white/10' : 'bg-white/95 border-slate-200'
+                  }`}
+                >
                   <div>
-                    <span className="font-mono text-slate-400 font-semibold block uppercase text-[10px]">Attendee</span>
-                    <span className="font-bold text-white mt-0.5 block">{scanResult.ticket.customerName}</span>
+                    <span className={`font-mono font-semibold block uppercase text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Attendee</span>
+                    <span className={`font-bold mt-0.5 block ${isDark ? 'text-white' : 'text-slate-900'}`}>{scanResult.ticket.customerName}</span>
                   </div>
                   <div>
-                    <span className="font-mono text-slate-400 font-semibold block uppercase text-[10px]">Tier</span>
-                    <span className="font-bold text-[#10B981] mt-0.5 block">{scanResult.ticket.tierName}</span>
+                    <span className={`font-mono font-semibold block uppercase text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Tier</span>
+                    <span className={`font-bold mt-0.5 block ${isDark ? 'text-[#6EE7B7]' : 'text-[#047857]'}`}>{scanResult.ticket.tierName}</span>
                   </div>
                   <div>
-                    <span className="font-mono text-slate-400 font-semibold block uppercase text-[10px]">Ticket #</span>
-                    <span className="font-mono font-medium text-slate-200 mt-0.5 block">{scanResult.ticket.ticketNumber}</span>
+                    <span className={`font-mono font-semibold block uppercase text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Ticket #</span>
+                    <span className={`font-mono font-medium mt-0.5 block ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{scanResult.ticket.ticketNumber}</span>
                   </div>
                   <div>
-                    <span className="font-mono text-slate-400 font-semibold block uppercase text-[10px]">Status</span>
-                    <span className="font-mono font-bold text-[#10B981] mt-0.5 block">CHECKED IN</span>
+                    <span className={`font-mono font-semibold block uppercase text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Status</span>
+                    <span className={`font-mono font-bold mt-0.5 block ${isDark ? 'text-[#6EE7B7]' : 'text-[#047857]'}`}>CHECKED IN</span>
                   </div>
                 </div>
               )}
@@ -229,14 +245,14 @@ export default function CheckInScanner() {
           <Card className="p-6 border-white/10 bg-[#12151E] space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Camera className="w-4 h-4 text-[#FF4D2D]" />
+                <Camera className="w-4 h-4 text-[#047857] dark:text-[#6EE7B7]" />
                 Live Camera Scanner
               </h3>
               <Button
-                variant={cameraActive ? 'danger' : 'primary'}
+                variant={cameraActive ? 'danger' : 'lime'}
                 size="sm"
                 onClick={() => setCameraActive(!cameraActive)}
-                className="text-xs"
+                className="text-xs rounded-full"
               >
                 {cameraActive ? 'Turn Off Camera' : 'Activate Camera'}
               </Button>
@@ -246,7 +262,7 @@ export default function CheckInScanner() {
               <div className="space-y-3">
                 <div
                   id="qr-reader-container"
-                  className="rounded-xl overflow-hidden border border-[#FF4D2D]/40 bg-[#060709] min-h-[300px]"
+                  className="rounded-xl overflow-hidden border border-[#10B981]/40 bg-[#060709] min-h-[300px]"
                 />
                 <p className="text-center font-mono text-[11px] text-[#10B981]">
                   Align attendee QR code inside the camera frame
@@ -256,11 +272,11 @@ export default function CheckInScanner() {
               <div className="relative text-center py-16 bg-[#07080B] rounded-xl border border-white/10 space-y-4 overflow-hidden">
                 {/* Viewfinder reticle corners matching Check-In preview */}
                 <div className="w-24 h-24 mx-auto relative flex items-center justify-center">
-                  <span className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[#FF4D2D]" />
-                  <span className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[#FF4D2D]" />
-                  <span className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[#FF4D2D]" />
-                  <span className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[#FF4D2D]" />
-                  <ScanLine className="w-8 h-8 text-[#10B981]" />
+                  <span className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[#047857] dark:border-[#6EE7B7]" />
+                  <span className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[#047857] dark:border-[#6EE7B7]" />
+                  <span className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[#047857] dark:border-[#6EE7B7]" />
+                  <span className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[#047857] dark:border-[#6EE7B7]" />
+                  <ScanLine className="w-8 h-8 text-[#047857] dark:text-[#6EE7B7]" />
                 </div>
                 <div className="space-y-1">
                   <h4 className="text-sm font-bold text-white">Camera is Inactive</h4>
@@ -268,7 +284,7 @@ export default function CheckInScanner() {
                     Activate camera to scan attendee QR passes at the gate.
                   </p>
                 </div>
-                <Button variant="primary" size="sm" onClick={() => setCameraActive(true)}>
+                <Button variant="lime" size="sm" onClick={() => setCameraActive(true)} className="rounded-full">
                   Activate Camera
                 </Button>
               </div>
@@ -300,13 +316,13 @@ export default function CheckInScanner() {
                   placeholder="Paste raw signed QR token here..."
                   value={manualToken}
                   onChange={(e) => setManualToken(e.target.value)}
-                  className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3 text-xs font-mono text-white placeholder-slate-500 focus:border-[#5B45D6]"
+                  className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3 text-xs font-mono text-white placeholder-slate-500 focus:border-[#047857] dark:focus:border-[#6EE7B7]"
                 />
               </div>
 
               <Button
                 type="submit"
-                variant="primary"
+                variant="ink"
                 size="md"
                 loading={checkingIn}
                 disabled={!manualToken || checkingIn}

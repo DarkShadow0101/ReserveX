@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Calendar,
-  MapPin,
   Plus,
   Edit2,
   CheckCircle,
@@ -12,8 +10,7 @@ import {
   ToggleRight,
   ExternalLink,
   AlertCircle,
-  Ticket,
-  Receipt
+  Ticket
 } from 'lucide-react';
 import { eventsApi } from '../../api/events.api';
 import { ticketTypesApi } from '../../api/ticketTypes.api';
@@ -30,7 +27,6 @@ import Input from '../../components/ui/Input';
 
 export default function EventDetailManage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { showToast } = useToast();
 
   const [event, setEvent] = useState(null);
@@ -225,7 +221,7 @@ export default function EventDetailManage() {
         <h2 className="text-xl font-bold text-white">Event Not Found</h2>
         <p className="text-xs text-slate-400">{error}</p>
         <Link to="/organizer/events">
-          <Button variant="primary" size="sm">
+          <Button variant="sky" size="sm" className="rounded-full">
             Back to Events
           </Button>
         </Link>
@@ -256,10 +252,10 @@ export default function EventDetailManage() {
 
           {event.status === 'draft' && (
             <Button
-              variant="primary"
+              variant="lime"
               size="sm"
               onClick={handlePublish}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+              className="rounded-full text-xs font-bold"
             >
               <CheckCircle className="w-4 h-4 mr-1" /> Publish Event
             </Button>
@@ -330,7 +326,7 @@ export default function EventDetailManage() {
                 rows={3}
                 value={editDesc}
                 onChange={(e) => setEditDesc(e.target.value)}
-                className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3 text-xs text-white focus:border-[#5B45D6]"
+                className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3 text-xs text-white focus:border-[#0369A1] dark:focus:border-[#38BDF8]"
               />
             </div>
             <Input
@@ -343,7 +339,7 @@ export default function EventDetailManage() {
               <Button variant="outline" size="sm" onClick={() => setIsEditingEvent(false)}>
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" size="sm" loading={savingEvent}>
+              <Button type="submit" variant="sky" size="sm" loading={savingEvent} className="rounded-xl">
                 Save Changes
               </Button>
             </div>
@@ -381,7 +377,7 @@ export default function EventDetailManage() {
           </div>
 
           <Button
-            variant="primary"
+            variant="sky"
             size="sm"
             onClick={() => setTierModalOpen(true)}
             className="rounded-xl text-xs gap-1"
@@ -397,7 +393,7 @@ export default function EventDetailManage() {
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
               Create at least one ticket tier (e.g. Early Bird, VIP, General Admission) before publishing.
             </p>
-            <Button variant="primary" size="sm" onClick={() => setTierModalOpen(true)}>
+            <Button variant="sky" size="sm" onClick={() => setTierModalOpen(true)} className="rounded-xl">
               <Plus className="w-4 h-4 mr-1" /> Add Tier
             </Button>
           </div>
@@ -449,7 +445,7 @@ export default function EventDetailManage() {
                           <button
                             type="button"
                             onClick={() => handleToggleTier(tier._id)}
-                            className="p-1.5 text-slate-400 hover:text-[#FF4D2D] cursor-pointer"
+                            className="p-2 rounded-lg text-slate-400 hover:text-[#0369A1] dark:hover:text-[#38BDF8] cursor-pointer"
                             title={tier.isActive ? 'Deactivate tier' : 'Activate tier'}
                           >
                             {tier.isActive ? (
@@ -521,10 +517,10 @@ export default function EventDetailManage() {
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
-            <Button variant="outline" size="sm" onClick={() => setTierModalOpen(false)}>
+            <Button variant="secondary" size="sm" onClick={() => setTierModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" size="sm" loading={savingTier}>
+            <Button type="submit" variant="sky" size="sm" loading={savingTier} className="rounded-xl">
               Save Tier
             </Button>
           </div>
@@ -551,7 +547,7 @@ export default function EventDetailManage() {
           </p>
           <div className="flex justify-end gap-3 pt-2">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={actionBusy}
               onClick={() => setConfirmAction(null)}
@@ -559,7 +555,7 @@ export default function EventDetailManage() {
               Go Back
             </Button>
             <Button
-              variant={confirmAction === 'publish' ? 'primary' : 'danger'}
+              variant={confirmAction === 'publish' ? 'lime' : 'danger'}
               size="sm"
               loading={actionBusy}
               onClick={executeLifecycleAction}

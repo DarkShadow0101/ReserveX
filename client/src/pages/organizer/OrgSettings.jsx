@@ -112,14 +112,14 @@ export default function OrgSettings() {
                 maxLength={500}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3 text-xs text-white focus:border-[#5B45D6]"
+                className="w-full bg-[#090A0E] border border-white/15 rounded-xl p-3 text-xs text-white focus:border-[#B45309] dark:focus:border-[#FDE047]"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" size="sm" disabled={saving} onClick={() => setEditing(false)}>
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" size="sm" loading={saving}>
+              <Button type="submit" variant="ink" size="sm" loading={saving} className="rounded-xl">
                 Save Changes
               </Button>
             </div>
