@@ -9,16 +9,26 @@ import {
   Plus,
   Minus,
   CheckCircle2,
-  ArrowLeft
+  ArrowLeft,
+  Navigation,
+  ExternalLink
 } from 'lucide-react';
 import { eventsApi } from '../../api/events.api';
 import { ticketTypesApi } from '../../api/ticketTypes.api';
 import { bookingsApi } from '../../api/bookings.api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useTheme } from '../../context/ThemeContext';
+import { useUserLocation } from '../../context/LocationContext';
 import { formatEventDate } from '../../utils/date';
 import { formatPaiseToINR } from '../../utils/currency';
 import { getEventImage, FALLBACK_EVENT_IMAGE } from '../../mocks/eventImages';
+import {
+  extractEventLatLng,
+  haversineDistanceKm,
+  formatDistanceLabel,
+  getGoogleMapsUrl
+} from '../../utils/geo';
 import { extractErrorMessage } from '../../utils/errors';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import Button from '../../components/ui/Button';
@@ -29,6 +39,8 @@ export default function EventDetail() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { showToast } = useToast();
+  const { isDark } = useTheme();
+  const { userLocation } = useUserLocation();
 
   const [event, setEvent] = useState(null);
   const [ticketTypes, setTicketTypes] = useState([]);
@@ -140,6 +152,14 @@ export default function EventDetail() {
 
   if (loading) {
     const eventAlreadyStarted = !!(event?.startsAt && new Date(event.startsAt) <= new Date());
+  const eventCoords = extractEventLatLng(event);
+  const eventDistanceLabel =
+    userLocation && eventCoords
+      ? formatDistanceLabel(
+          haversineDistanceKm(userLocation.lat, userLocation.lng, eventCoords.lat, eventCoords.lng)
+        )
+      : null;
+  const mapsUrl = getGoogleMapsUrl(event);
 
   return (
       <div className="pt-32 pb-20">
@@ -150,6 +170,14 @@ export default function EventDetail() {
 
   if (error && !event) {
     const eventAlreadyStarted = !!(event?.startsAt && new Date(event.startsAt) <= new Date());
+  const eventCoords = extractEventLatLng(event);
+  const eventDistanceLabel =
+    userLocation && eventCoords
+      ? formatDistanceLabel(
+          haversineDistanceKm(userLocation.lat, userLocation.lng, eventCoords.lat, eventCoords.lng)
+        )
+      : null;
+  const mapsUrl = getGoogleMapsUrl(event);
 
   return (
       <div className="pt-32 pb-24 max-w-xl mx-auto px-4 text-center space-y-4">
@@ -168,6 +196,14 @@ export default function EventDetail() {
   }
 
   const eventAlreadyStarted = !!(event?.startsAt && new Date(event.startsAt) <= new Date());
+  const eventCoords = extractEventLatLng(event);
+  const eventDistanceLabel =
+    userLocation && eventCoords
+      ? formatDistanceLabel(
+          haversineDistanceKm(userLocation.lat, userLocation.lng, eventCoords.lat, eventCoords.lng)
+        )
+      : null;
+  const mapsUrl = getGoogleMapsUrl(event);
 
   return (
     <div className="pt-24 pb-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
@@ -217,6 +253,12 @@ export default function EventDetail() {
                 <MapPin className="w-4 h-4 text-slate-400" />
                 {event.venue || 'Venue TBD'}
               </span>
+              {eventDistanceLabel && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/55 border border-[#38BDF8]/35 text-[#7DD3FC] font-mono text-xs">
+                  <Navigation className="w-3.5 h-3.5" />
+                  {eventDistanceLabel}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -266,7 +308,33 @@ export default function EventDetail() {
                   <p className="text-sm font-semibold text-white mt-0.5">
                     {event.venue || 'Venue Address TBD'}
                   </p>
-                  <p className="text-xs text-slate-400 mt-0.5">Official venue gate entry</p>
+                  {eventDistanceLabel ? (
+                    <p
+                      className={`text-xs font-mono mt-0.5 flex items-center gap-1 ${
+                        isDark ? 'text-[#38BDF8]' : 'text-[#0369A1]'
+                      }`}
+                    >
+                      <Navigation className="w-3 h-3" />
+                      <span>
+                        {eventDistanceLabel} from {userLocation.label}
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="text-xs text-slate-400 mt-0.5">Official venue gate entry</p>
+                  )}
+                  {mapsUrl && (
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1 text-xs font-semibold hover:underline mt-1.5 ${
+                        isDark ? 'text-[#FF4D2D]' : 'text-[#D9381E]'
+                      }`}
+                    >
+                      <span>Open in Google Maps</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -325,6 +393,14 @@ export default function EventDetail() {
                   const qty = quantities[tier._id] || 0;
 
                   const eventAlreadyStarted = !!(event?.startsAt && new Date(event.startsAt) <= new Date());
+  const eventCoords = extractEventLatLng(event);
+  const eventDistanceLabel =
+    userLocation && eventCoords
+      ? formatDistanceLabel(
+          haversineDistanceKm(userLocation.lat, userLocation.lng, eventCoords.lat, eventCoords.lng)
+        )
+      : null;
+  const mapsUrl = getGoogleMapsUrl(event);
 
   return (
                     <div

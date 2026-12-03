@@ -3,9 +3,11 @@ import { Search, MapPin, Grid, Calendar, ArrowRight } from 'lucide-react';
 import Button from '../ui/Button';
 import SelectDropdown from '../ui/SelectDropdown';
 import { useTheme } from '../../context/ThemeContext';
+import { useUserLocation } from '../../context/LocationContext';
 
 const LOCATION_OPTIONS = [
   { value: '', label: 'All Cities' },
+  { value: '__near_me__', label: 'Near Me (GPS)' },
   { value: 'Mumbai', label: 'Mumbai' },
   { value: 'Delhi', label: 'Delhi' },
   { value: 'Pune', label: 'Pune' },
@@ -39,15 +41,33 @@ export default function SearchFilterBar({
   variant = 'pill'
 }) {
   const { isDark } = useTheme();
+  const { userLocation, requestBrowserLocation } = useUserLocation();
   const [searchTerm, setSearchTerm] = useState(initialSearch);
   const [location, setLocation] = useState(initialLocation);
   const [dateRange, setDateRange] = useState(initialDate);
   const [category, setCategory] = useState(initialCategory);
 
-  const handleSubmit = (e) => {
+  const handleLocationChange = async (val) => {
+    setLocation(val);
+    if (val === '__near_me__' && !userLocation) {
+      await requestBrowserLocation();
+    }
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (location === '__near_me__' && !userLocation) {
+      const detected = await requestBrowserLocation();
+      if (!detected) return;
+    }
     if (onSearch) {
-      onSearch({ search: searchTerm, location, date: dateRange, category });
+      onSearch({
+        search: searchTerm,
+        location: location === '__near_me__' ? '' : location,
+        nearby: location === '__near_me__',
+        date: dateRange,
+        category
+      });
     }
   };
 
@@ -80,7 +100,7 @@ export default function SearchFilterBar({
         <div className="w-full lg:w-40 shrink-0">
           <SelectDropdown
             value={location}
-            onChange={setLocation}
+            onChange={handleLocationChange}
             options={LOCATION_OPTIONS}
             icon={MapPin}
             variant="inline"
@@ -162,7 +182,7 @@ export default function SearchFilterBar({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <SelectDropdown
           value={location}
-          onChange={setLocation}
+          onChange={handleLocationChange}
           options={LOCATION_OPTIONS}
           icon={MapPin}
           iconClassName="text-[#FF4D2D]"

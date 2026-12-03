@@ -14,6 +14,8 @@ const Booking = require('../models/booking.model');
 const Ticket = require('../models/ticket.model');
 const { generateSignedQrToken } = require('../services/ticket.service');
 
+const { inferVenueCoordinates, toGeoJsonPoint } = require('../utils/geo');
+
 function addDaysAtHour(daysFromNow, hour) {
   const dt = new Date();
   dt.setDate(dt.getDate() + daysFromNow);
@@ -177,6 +179,9 @@ async function seedCatalogForOrg({
     const startsAt = addDaysAtHour(item.startOffsetDays, item.startHour);
     const endsAt = new Date(startsAt.getTime() + item.durationHours * 3600000);
 
+    const inferred = inferVenueCoordinates(item.venue);
+    const geoPoint = inferred ? toGeoJsonPoint(inferred.lat, inferred.lng) : undefined;
+
     let event = await Event.findOne({ organization: org._id, title: item.title });
     if (!event) {
       event = await Event.create({
@@ -184,12 +189,16 @@ async function seedCatalogForOrg({
         title: item.title,
         description: item.description,
         venue: item.venue,
+        ...(geoPoint ? { location: geoPoint } : {}),
         startsAt,
         endsAt,
         status: item.status || 'published',
         createdBy: ownerId
       });
       createdEvents += 1;
+    } else if ((!event.location || !event.location.coordinates?.length) && geoPoint) {
+      event.location = geoPoint;
+      await event.save();
     }
     eventMap[item.title] = event;
 

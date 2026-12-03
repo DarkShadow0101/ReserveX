@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, QrCode, ShieldCheck } from 'lucide-react';
+import { ArrowRight, QrCode, ShieldCheck, LocateFixed, Navigation, X } from 'lucide-react';
 import { eventsApi } from '../../api/events.api';
 import {
   HERO_IMAGE,
@@ -9,6 +9,8 @@ import {
   FALLBACK_EVENT_IMAGE,
   CATEGORIES
 } from '../../mocks/eventImages';
+import { FEATURED_HUB_CITIES, extractEventLatLng, haversineDistanceKm } from '../../utils/geo';
+import { useUserLocation } from '../../context/LocationContext';
 import EventCard from '../../components/customer/EventCard';
 import CategoryCard from '../../components/customer/CategoryCard';
 import SearchFilterBar from '../../components/customer/SearchFilterBar';
@@ -25,6 +27,7 @@ const DEMO_EVENTS = [
     categoryLabel: 'Festival',
     title: 'Sunburn Music Festival',
     venue: 'Pune',
+    coordinates: { lat: 18.5204, lng: 73.8567 },
     startsAt: new Date(Date.now() + 86400000 * 18).toISOString(),
     status: 'published',
     ticketTypes: [{ name: 'Festival Pass', price: 299900, isActive: true }]
@@ -35,6 +38,7 @@ const DEMO_EVENTS = [
     categoryLabel: 'Concert',
     title: 'Diljit Dosanjh India Tour',
     venue: 'Mumbai',
+    coordinates: { lat: 19.0654, lng: 72.8677 },
     startsAt: new Date(Date.now() + 86400000 * 6).toISOString(),
     status: 'published',
     ticketTypes: [{ name: 'Silver', price: 349900, isActive: true }]
@@ -45,6 +49,7 @@ const DEMO_EVENTS = [
     categoryLabel: 'Comedy',
     title: 'Midnight Comedy Live',
     venue: 'Bengaluru',
+    coordinates: { lat: 12.9784, lng: 77.6408 },
     startsAt: new Date(Date.now() + 86400000 * 13).toISOString(),
     status: 'published',
     ticketTypes: [{ name: 'Standard', price: 89900, isActive: true }]
@@ -54,8 +59,18 @@ const DEMO_EVENTS = [
 export default function Home() {
   const navigate = useNavigate();
   const { isDark } = useTheme();
+  const {
+    userLocation,
+    locating,
+    locationError,
+    requestBrowserLocation,
+    selectCityLocation,
+    clearLocation
+  } = useUserLocation();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [nearbyEvents, setNearbyEvents] = useState([]);
+  const [nearbyLoading, setNearbyLoading] = useState(false);
   const [hasDemoFallback, setHasDemoFallback] = useState(false);
   const [heroImgSrc, setHeroImgSrc] = useState(HERO_IMAGE);
 
@@ -90,10 +105,72 @@ export default function Home() {
     loadEvents();
   }, []);
 
-  const handleSearch = ({ search, location, date, category }) => {
+  useEffect(() => {
+    if (!userLocation) {
+      setNearbyEvents([]);
+      return;
+    }
+
+    let cancelled = false;
+    async function loadNearby() {
+      try {
+        setNearbyLoading(true);
+        const res = await eventsApi.getPublicEvents({
+          lat: userLocation.lat,
+          lng: userLocation.lng,
+          sort: 'nearest',
+          limit: 3
+        });
+        const list = res.data?.events || [];
+        if (!cancelled) {
+          if (list.length > 0) {
+            setNearbyEvents(list);
+          } else {
+            const rankedDemo = DEMO_EVENTS.map((ev) => {
+              const coords = extractEventLatLng(ev);
+              return {
+                ...ev,
+                distanceKm: coords
+                  ? haversineDistanceKm(userLocation.lat, userLocation.lng, coords.lat, coords.lng)
+                  : null
+              };
+            }).sort((a, b) => (a.distanceKm ?? 99999) - (b.distanceKm ?? 99999));
+            setNearbyEvents(rankedDemo);
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          const rankedDemo = DEMO_EVENTS.map((ev) => {
+            const coords = extractEventLatLng(ev);
+            return {
+              ...ev,
+              distanceKm: coords
+                ? haversineDistanceKm(userLocation.lat, userLocation.lng, coords.lat, coords.lng)
+                : null
+            };
+          }).sort((a, b) => (a.distanceKm ?? 99999) - (b.distanceKm ?? 99999));
+          setNearbyEvents(rankedDemo);
+        }
+      } finally {
+        if (!cancelled) setNearbyLoading(false);
+      }
+    }
+
+    loadNearby();
+    return () => {
+      cancelled = true;
+    };
+  }, [userLocation?.lat, userLocation?.lng]);
+
+  const handleSearch = ({ search, location, nearby, date, category }) => {
     const params = new URLSearchParams();
     if (search) params.set('search', search);
-    if (location) params.set('location', location);
+    if (nearby) {
+      params.set('nearby', '1');
+      params.set('sort', 'nearest');
+    } else if (location) {
+      params.set('location', location);
+    }
     if (date) params.set('date', date);
     if (category) params.set('category', category);
     const qs = params.toString();
@@ -101,6 +178,8 @@ export default function Home() {
   };
 
   const featuredCards = events.length >= 3 ? events.slice(0, 3) : DEMO_EVENTS;
+  const closestDistanceKm = nearbyEvents.find((e) => e.distanceKm !== null && e.distanceKm !== undefined)?.distanceKm;
+  const hasLocalMatchWithin100Km = closestDistanceKm !== undefined && closestDistanceKm <= 100;
 
   return (
     <div className={`bg-transparent relative overflow-hidden ${isDark ? 'text-[#F4F1EA]' : 'text-[#0F172A]'}`}>
@@ -275,6 +354,186 @@ export default function Home() {
               </div>
             )}
           </div>
+        </div>
+      </section>
+
+      {/* =====================
+           1B. NEARBY EVENTS — Live distance discovery via GPS or city hub
+           ===================== */}
+      <section id="nearby" className="relative z-10 pb-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2
+                  className={`font-display uppercase tracking-tight text-3xl sm:text-4xl font-bold ${
+                    isDark ? 'text-white' : 'text-[#0F172A]'
+                  }`}
+                >
+                  Events Near You
+                </h2>
+                {userLocation && (
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono text-[11px] font-semibold border ${
+                      isDark
+                        ? 'bg-[#38BDF8]/15 border-[#38BDF8]/30 text-[#7DD3FC]'
+                        : 'bg-sky-50 border-sky-200 text-[#0369A1]'
+                    }`}
+                  >
+                    <Navigation className="w-3 h-3" />
+                    <span>{userLocation.label}</span>
+                    {userLocation.source === 'gps' && <span className="opacity-75">• GPS</span>}
+                  </span>
+                )}
+              </div>
+              <p className={`text-xs sm:text-sm max-w-2xl ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                {!userLocation
+                  ? 'Share your location or tap a city below to discover upcoming shows ranked by distance.'
+                  : hasLocalMatchWithin100Km
+                  ? `Showing the closest upcoming live shows near ${userLocation.label}.`
+                  : `Ranked closest from ${userLocation.label} — no shows within 100 km, or tap a city hub to preview local venues.`}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant={userLocation?.source === 'gps' ? 'sky' : 'outline'}
+                size="sm"
+                loading={locating}
+                onClick={() => requestBrowserLocation()}
+                className="rounded-full"
+              >
+                <LocateFixed className="w-3.5 h-3.5" />
+                <span>{userLocation?.source === 'gps' ? 'Refresh GPS' : 'Use My Location'}</span>
+              </Button>
+
+              {userLocation && (
+                <>
+                  <Link
+                    to="/events?nearby=1&sort=nearest"
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 ${
+                      isDark
+                        ? 'bg-white/[0.06] hover:bg-white/[0.12] text-white border border-white/15'
+                        : 'bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 shadow-sm'
+                    }`}
+                  >
+                    <span>Explore All Nearby</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#FF4D2D]" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={clearLocation}
+                    title="Clear saved location"
+                    aria-label="Clear saved location"
+                    className={`p-1.5 rounded-full border transition-colors cursor-pointer ${
+                      isDark
+                        ? 'border-white/15 bg-white/[0.05] text-slate-300 hover:bg-white/10 hover:text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+                    }`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Quick Hub Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`font-mono text-[11px] uppercase tracking-wider mr-1 ${
+                isDark ? 'text-slate-400' : 'text-slate-500'
+              }`}
+            >
+              Quick Cities:
+            </span>
+            {FEATURED_HUB_CITIES.map((city) => {
+              const isSelected = userLocation?.cityName === city;
+              return (
+                <button
+                  key={city}
+                  type="button"
+                  onClick={() => selectCityLocation(city)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#D9381E] border-[#D9381E] text-white shadow-sm'
+                      : isDark
+                      ? 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.09] hover:text-white'
+                      : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:text-slate-950 shadow-sm'
+                  }`}
+                >
+                  {city}
+                </button>
+              );
+            })}
+          </div>
+
+          {locationError && (
+            <div
+              className={`px-4 py-3 rounded-xl border text-xs ${
+                isDark
+                  ? 'bg-amber-500/10 border-amber-400/25 text-amber-200'
+                  : 'bg-amber-50 border-amber-200 text-amber-900'
+              }`}
+            >
+              {locationError}
+            </div>
+          )}
+
+          {userLocation ? (
+            nearbyLoading ? (
+              <div className="py-12">
+                <LoadingSpinner theme={isDark ? 'dark' : 'light'} text={`Finding events near ${userLocation.label}...`} />
+              </div>
+            ) : (
+              <div
+                key={`${userLocation.lat}-${userLocation.lng}`}
+                className="animate-swap-in grid grid-cols-1 md:grid-cols-3 gap-6"
+              >
+                {nearbyEvents.slice(0, 3).map((ev) => (
+                  <EventCard key={`nearby-${ev._id || ev.id}`} event={ev} variant="dark-grid" />
+                ))}
+              </div>
+            )
+          ) : (
+            <div
+              className={`glass-card rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border ${
+                isDark ? 'border-white/10' : 'border-slate-200'
+              }`}
+            >
+              <div className="flex items-start gap-3.5">
+                <div
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border ${
+                    isDark
+                      ? 'bg-[#38BDF8]/15 border-[#38BDF8]/25 text-[#38BDF8]'
+                      : 'bg-sky-50 border-sky-200 text-[#0369A1]'
+                  }`}
+                >
+                  <LocateFixed className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className={`text-base font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                    Find live concerts &amp; shows closest to you
+                  </h3>
+                  <p className={`text-xs sm:text-sm mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                    Allow browser location once to calculate exact distances to venues in kilometers.
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                loading={locating}
+                onClick={() => requestBrowserLocation()}
+                className="rounded-xl shrink-0"
+              >
+                <LocateFixed className="w-4 h-4" />
+                <span>Detect My Location</span>
+              </Button>
+            </div>
+          )}
         </div>
       </section>
 

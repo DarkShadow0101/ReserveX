@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Calendar, MapPin, Sparkles, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, AlertCircle, LocateFixed } from 'lucide-react';
 import { organizationsApi } from '../../api/organizations.api';
 import { useOrg } from '../../context/OrgContext';
 import { useToast } from '../../context/ToastContext';
+import { useUserLocation } from '../../context/LocationContext';
 import { extractErrorMessage } from '../../utils/errors';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
@@ -13,14 +14,25 @@ export default function CreateEvent() {
   const navigate = useNavigate();
   const { activeOrgId } = useOrg();
   const { showToast } = useToast();
+  const { requestBrowserLocation, locating } = useUserLocation();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [venue, setVenue] = useState('');
+  const [latitude, setLatitude] = useState('');
+  const [longitude, setLongitude] = useState('');
   const [startsAt, setStartsAt] = useState('');
   const [endsAt, setEndsAt] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+
+  const handlePinCurrentLocation = async () => {
+    const loc = await requestBrowserLocation();
+    if (loc) {
+      setLatitude(String(loc.lat));
+      setLongitude(String(loc.lng));
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -37,17 +49,48 @@ export default function CreateEvent() {
       return;
     }
 
+    const hasLat = latitude.trim() !== '';
+    const hasLng = longitude.trim() !== '';
+    if (hasLat !== hasLng) {
+      setError('Please provide both Latitude and Longitude, or leave both blank to auto-detect from city.');
+      return;
+    }
+
+    let parsedLat;
+    let parsedLng;
+    if (hasLat && hasLng) {
+      parsedLat = Number(latitude);
+      parsedLng = Number(longitude);
+      if (
+        !Number.isFinite(parsedLat) ||
+        !Number.isFinite(parsedLng) ||
+        parsedLat < -90 ||
+        parsedLat > 90 ||
+        parsedLng < -180 ||
+        parsedLng > 180
+      ) {
+        setError('Coordinates must be valid Latitude (-90..90) and Longitude (-180..180).');
+        return;
+      }
+    }
+
     try {
       setSubmitting(true);
       setError(null);
 
-      const res = await organizationsApi.createEvent(activeOrgId, {
+      const payload = {
         title,
         description,
         venue,
         startsAt: startDate.toISOString(),
         endsAt: endDate.toISOString()
-      });
+      };
+      if (hasLat && hasLng) {
+        payload.latitude = parsedLat;
+        payload.longitude = parsedLng;
+      }
+
+      const res = await organizationsApi.createEvent(activeOrgId, payload);
 
       const newEvent = res.data?.event;
       showToast('Draft event created! Add a ticket tier to publish.');
@@ -115,13 +158,52 @@ export default function CreateEvent() {
             />
           </div>
 
-          <Input
-            label="Venue / Location"
-            placeholder="e.g. Jio World Garden, BKC, Mumbai"
-            icon={MapPin}
-            value={venue}
-            onChange={(e) => setVenue(e.target.value)}
-          />
+          <div className="space-y-3">
+            <Input
+              label="Venue / Location"
+              placeholder="e.g. Jio World Garden, BKC, Mumbai"
+              icon={MapPin}
+              helperText="Include city name or pin exact GPS coordinates below for Nearby Events discovery."
+              value={venue}
+              onChange={(e) => setVenue(e.target.value)}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div className="sm:col-span-4">
+                <Input
+                  label="Latitude (Optional)"
+                  type="number"
+                  step="any"
+                  placeholder="19.0654"
+                  value={latitude}
+                  onChange={(e) => setLatitude(e.target.value)}
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <Input
+                  label="Longitude (Optional)"
+                  type="number"
+                  step="any"
+                  placeholder="72.8677"
+                  value={longitude}
+                  onChange={(e) => setLongitude(e.target.value)}
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  loading={locating}
+                  onClick={handlePinCurrentLocation}
+                  className="w-full rounded-xl text-xs"
+                >
+                  <LocateFixed className="w-3.5 h-3.5" />
+                  <span>Pin My Location</span>
+                </Button>
+              </div>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input

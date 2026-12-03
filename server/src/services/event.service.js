@@ -8,6 +8,14 @@ const Ticket = require('../models/ticket.model');
 const Payment = require('../models/payment.model');
 const paymentService = require('./payment.service');
 const AppError = require('../utils/errors');
+const {
+  isValidCoordinates,
+  haversineDistanceKm,
+  toGeoJsonPoint,
+  inferVenueCoordinates,
+  resolveEventCoordinates,
+  resolveNearestCity
+} = require('../utils/geo');
 
 const CATEGORY_KEYWORDS = {
   concerts: '\\b(?:concerts?|tour|live|arijit|diljit|acoustic|symphony|orchestra|band|music)\\b',
@@ -83,6 +91,53 @@ async function verifyEventOrganizerAccess(eventId, userId, allowedRoles = ['owne
   return { event, membership };
 }
 
+/** Resolves explicit GeoJSON Point from API payload (returns null when cleared, undefined when omitted). */
+function resolveInputGeoLocation(data) {
+  if (!data || typeof data !== 'object') return undefined;
+
+  if (data.latitude === null || data.longitude === null || data.coordinates === null) {
+    return null;
+  }
+
+  if (data.latitude !== undefined && data.longitude !== undefined) {
+    return toGeoJsonPoint(data.latitude, data.longitude);
+  }
+
+  if (data.coordinates && data.coordinates.lat !== undefined && data.coordinates.lng !== undefined) {
+    return toGeoJsonPoint(data.coordinates.lat, data.coordinates.lng);
+  }
+
+  return undefined;
+}
+
+/** Attaches active ticket tiers cleanly to an array of plain event objects. */
+async function attachTicketTypesToEvents(eventObjects) {
+  if (!Array.isArray(eventObjects) || eventObjects.length === 0) {
+    return [];
+  }
+
+  const eventIds = eventObjects.map((e) => e._id);
+  const ticketTypes = await TicketType.find({
+    event: { $in: eventIds },
+    isActive: true
+  })
+    .select('event name price currency totalCapacity reservedCount soldCount isActive')
+    .sort({ price: 1 })
+    .lean();
+
+  const ticketMap = new Map();
+  for (const tier of ticketTypes) {
+    const key = String(tier.event);
+    if (!ticketMap.has(key)) ticketMap.set(key, []);
+    ticketMap.get(key).push(tier);
+  }
+
+  return eventObjects.map((ev) => ({
+    ...ev,
+    ticketTypes: ticketMap.get(String(ev._id)) || []
+  }));
+}
+
 // 1. Create a draft event under an organization
 async function createEvent(orgId, userId, data) {
   const organization = await Organization.findById(orgId);
@@ -97,7 +152,16 @@ async function createEvent(orgId, userId, data) {
     throw new AppError('Event end date must be after start date', 400);
   }
 
-  const event = await Event.create({
+  const explicitGeo = resolveInputGeoLocation(data);
+  const inferred = explicitGeo === undefined ? inferVenueCoordinates(data.venue) : null;
+  const locationGeo =
+    explicitGeo && explicitGeo !== null
+      ? explicitGeo
+      : inferred
+      ? toGeoJsonPoint(inferred.lat, inferred.lng)
+      : undefined;
+
+  const eventPayload = {
     organization: orgId,
     title: data.title,
     description: data.description || '',
@@ -106,7 +170,13 @@ async function createEvent(orgId, userId, data) {
     endsAt,
     status: 'draft',
     createdBy: userId
-  });
+  };
+
+  if (locationGeo) {
+    eventPayload.location = locationGeo;
+  }
+
+  const event = await Event.create(eventPayload);
 
   return event;
 }
@@ -123,16 +193,44 @@ async function getEventsByOrganization(orgId, query = {}) {
   return events;
 }
 
-// 3. Public event discovery (published events only)
+// 3. Public event discovery (published events only, with optional geo proximity & distance sort)
 async function getPublicEvents({
   search,
   organizationId,
   location,
   date,
   category,
+  lat,
+  lng,
+  radiusKm,
+  sort,
   page = 1,
   limit = 20
 } = {}) {
+  const hasLatParam = lat !== undefined && lat !== null && String(lat).trim() !== '';
+  const hasLngParam = lng !== undefined && lng !== null && String(lng).trim() !== '';
+  let userLat = null;
+  let userLng = null;
+
+  if (hasLatParam || hasLngParam) {
+    if (!hasLatParam || !hasLngParam) {
+      throw new AppError('Both lat and lng query parameters are required together', 400);
+    }
+    userLat = Number(lat);
+    userLng = Number(lng);
+    if (!isValidCoordinates(userLat, userLng)) {
+      throw new AppError('Invalid latitude or longitude coordinates', 400);
+    }
+  }
+
+  let maxRadiusKm = null;
+  if (radiusKm !== undefined && radiusKm !== null && String(radiusKm).trim() !== '') {
+    maxRadiusKm = Number(radiusKm);
+    if (!Number.isFinite(maxRadiusKm) || maxRadiusKm <= 0) {
+      throw new AppError('radiusKm must be a positive number', 400);
+    }
+  }
+
   const filter = { status: 'published' };
   const andClauses = [];
 
@@ -184,38 +282,98 @@ async function getPublicEvents({
   const parsedPage = Math.max(1, parseInt(page, 10) || 1);
   const parsedLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
   const skip = (parsedPage - 1) * parsedLimit;
+  const requestedSort = typeof sort === 'string' ? sort.trim().toLowerCase() : '';
+
+  if (userLat !== null && userLng !== null) {
+    const rawCandidates = await Event.find(filter)
+      .populate('organization', 'name slug')
+      .sort({ startsAt: 1 });
+
+    const enriched = rawCandidates.map((doc) => {
+      const obj = doc.toObject();
+      const coords = resolveEventCoordinates(obj);
+      const distanceKm = coords
+        ? haversineDistanceKm(userLat, userLng, coords.lat, coords.lng)
+        : null;
+      return {
+        ...obj,
+        ...(coords ? { coordinates: { lat: coords.lat, lng: coords.lng } } : {}),
+        distanceKm
+      };
+    });
+
+    const filteredByRadius =
+      maxRadiusKm !== null
+        ? enriched.filter((ev) => ev.distanceKm !== null && ev.distanceKm <= maxRadiusKm)
+        : enriched;
+
+    const effectiveSort = requestedSort || 'nearest';
+    if (effectiveSort === 'title') {
+      filteredByRadius.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    } else if (effectiveSort === 'latest') {
+      filteredByRadius.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    } else if (effectiveSort === 'soonest') {
+      filteredByRadius.sort((a, b) => new Date(a.startsAt || 0) - new Date(b.startsAt || 0));
+    } else {
+      filteredByRadius.sort((a, b) => {
+        const aHas = a.distanceKm !== null;
+        const bHas = b.distanceKm !== null;
+        if (aHas !== bHas) return aHas ? -1 : 1;
+        if (aHas && bHas && a.distanceKm !== b.distanceKm) {
+          return a.distanceKm - b.distanceKm;
+        }
+        return new Date(a.startsAt || 0) - new Date(b.startsAt || 0);
+      });
+    }
+
+    const total = filteredByRadius.length;
+    const pagedSlice = filteredByRadius.slice(skip, skip + parsedLimit);
+    const events = await attachTicketTypesToEvents(pagedSlice);
+    const nearestCity = resolveNearestCity(userLat, userLng);
+
+    return {
+      events,
+      pagination: {
+        total,
+        page: parsedPage,
+        limit: parsedLimit,
+        totalPages: Math.ceil(total / parsedLimit) || 1
+      },
+      meta: {
+        userLocation: {
+          lat: userLat,
+          lng: userLng,
+          nearestCity: nearestCity?.name || null
+        },
+        radiusKm: maxRadiusKm,
+        sort: effectiveSort
+      }
+    };
+  }
+
+  const dbSort =
+    requestedSort === 'latest'
+      ? { createdAt: -1 }
+      : requestedSort === 'title'
+      ? { title: 1 }
+      : { startsAt: 1 };
 
   const [rawEvents, total] = await Promise.all([
     Event.find(filter)
       .populate('organization', 'name slug')
-      .sort({ startsAt: 1 })
+      .sort(dbSort)
       .skip(skip)
       .limit(parsedLimit),
     Event.countDocuments(filter)
   ]);
 
-  const eventIds = rawEvents.map((e) => e._id);
-  const ticketMap = new Map();
-  if (eventIds.length > 0) {
-    const ticketTypes = await TicketType.find({
-      event: { $in: eventIds },
-      isActive: true
-    })
-      .select('event name price currency totalCapacity reservedCount soldCount isActive')
-      .sort({ price: 1 })
-      .lean();
+  const plainEvents = rawEvents.map((doc) => {
+    const obj = doc.toObject();
+    const coords = resolveEventCoordinates(obj);
+    return coords ? { ...obj, coordinates: { lat: coords.lat, lng: coords.lng } } : obj;
+  });
 
-    for (const tier of ticketTypes) {
-      const key = String(tier.event);
-      if (!ticketMap.has(key)) ticketMap.set(key, []);
-      ticketMap.get(key).push(tier);
-    }
-  }
-
-  const events = rawEvents.map((doc) => ({
-    ...doc.toObject(),
-    ticketTypes: ticketMap.get(String(doc._id)) || []
-  }));
+  const events = await attachTicketTypesToEvents(plainEvents);
 
   return {
     events,
@@ -243,7 +401,9 @@ async function getPublicEventById(eventId) {
     throw new AppError('Event not found or not published', 404);
   }
 
-  return event;
+  const obj = event.toObject();
+  const coords = resolveEventCoordinates(obj);
+  return coords ? { ...obj, coordinates: { lat: coords.lat, lng: coords.lng } } : obj;
 }
 
 // 5. Organizer event details (draft, published, cancelled)
@@ -276,6 +436,16 @@ async function updateEvent(eventId, userId, updateData) {
   if (updateData.venue !== undefined) event.venue = updateData.venue;
   if (updateData.startsAt !== undefined) event.startsAt = newStartsAt;
   if (updateData.endsAt !== undefined) event.endsAt = newEndsAt;
+
+  const explicitGeo = resolveInputGeoLocation(updateData);
+  if (explicitGeo !== undefined) {
+    event.location = explicitGeo === null ? undefined : explicitGeo;
+  } else if (updateData.venue !== undefined) {
+    const inferred = inferVenueCoordinates(updateData.venue);
+    if (inferred) {
+      event.location = toGeoJsonPoint(inferred.lat, inferred.lng);
+    }
+  }
 
   await event.save();
   return event;

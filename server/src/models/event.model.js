@@ -1,5 +1,32 @@
 const mongoose = require('mongoose');
 
+const geoPointSchema = new mongoose.Schema(
+  {
+    type: {
+      type: String,
+      enum: ['Point'],
+      required: true
+    },
+    coordinates: {
+      type: [Number],
+      required: true,
+      validate: {
+        validator: (arr) =>
+          Array.isArray(arr) &&
+          arr.length === 2 &&
+          Number.isFinite(arr[0]) &&
+          Number.isFinite(arr[1]) &&
+          arr[0] >= -180 &&
+          arr[0] <= 180 &&
+          arr[1] >= -90 &&
+          arr[1] <= 90,
+        message: 'Location coordinates must be valid [longitude, latitude]'
+      }
+    }
+  },
+  { _id: false }
+);
+
 const eventSchema = new mongoose.Schema(
   {
     organization: {
@@ -23,6 +50,10 @@ const eventSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: ''
+    },
+    location: {
+      type: geoPointSchema,
+      default: undefined
     },
     startsAt: {
       type: Date,
@@ -54,6 +85,9 @@ eventSchema.index({ organization: 1, status: 1 });
 
 // Index for public event discovery (finding published upcoming events)
 eventSchema.index({ status: 1, startsAt: 1 });
+
+// Sparse 2dsphere index for geospatial nearby queries
+eventSchema.index({ location: '2dsphere' }, { sparse: true });
 
 const Event = mongoose.model('Event', eventSchema);
 

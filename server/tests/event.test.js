@@ -267,6 +267,106 @@ describe('Event Management API (/api/events & /api/organizations/:id/events)', (
       expect(missRes.body.data.events).toHaveLength(0);
     });
 
+    it('GET /api/events should filter by geo proximity (lat, lng, radiusKm) and auto-infer city coordinates', async () => {
+      // Event 1: Explicit GPS coordinates in BKC, Mumbai
+      const mumbaiRes = await request(app)
+        .post(`/api/organizations/${organizationId}/events`)
+        .set('Authorization', `Bearer ${owner.token}`)
+        .send({
+          title: `Mumbai Geo Concert ${uniqueSuffix}`,
+          venue: 'Jio World Garden, BKC, Mumbai',
+          latitude: 19.0654,
+          longitude: 72.8677,
+          startsAt: '2026-12-20T18:00:00.000Z',
+          endsAt: '2026-12-20T22:00:00.000Z'
+        });
+      expect(mumbaiRes.statusCode).toBe(201);
+      const mumbaiId = mumbaiRes.body.data.event._id;
+      createdEventIds.push(mumbaiId);
+      expect(mumbaiRes.body.data.event.location.coordinates).toEqual([72.8677, 19.0654]);
+
+      // Event 2: Venue contains city name without explicit coordinates (auto-inferred Pune)
+      const puneRes = await request(app)
+        .post(`/api/organizations/${organizationId}/events`)
+        .set('Authorization', `Bearer ${owner.token}`)
+        .send({
+          title: `Pune Geo Sunset ${uniqueSuffix}`,
+          venue: 'Mahalakshmi Lawns, Pune',
+          startsAt: '2026-12-19T18:00:00.000Z',
+          endsAt: '2026-12-19T22:00:00.000Z'
+        });
+      expect(puneRes.statusCode).toBe(201);
+      const puneId = puneRes.body.data.event._id;
+      createdEventIds.push(puneId);
+      expect(puneRes.body.data.event.location.coordinates).toHaveLength(2);
+
+      await Promise.all([
+        request(app)
+          .patch(`/api/events/${mumbaiId}/publish`)
+          .set('Authorization', `Bearer ${owner.token}`),
+        request(app)
+          .patch(`/api/events/${puneId}/publish`)
+          .set('Authorization', `Bearer ${owner.token}`)
+      ]);
+
+      // Search near Central Mumbai (19.076, 72.8777) sorted nearest first
+      const nearbyRes = await request(app).get('/api/events').query({
+        search: String(uniqueSuffix),
+        lat: 19.076,
+        lng: 72.8777,
+        sort: 'nearest'
+      });
+
+      expect(nearbyRes.statusCode).toBe(200);
+      expect(nearbyRes.body.data.meta.userLocation.nearestCity).toBe('Mumbai');
+      const returned = nearbyRes.body.data.events;
+      const mumbaiIdx = returned.findIndex((e) => e._id === mumbaiId);
+      const puneIdx = returned.findIndex((e) => e._id === puneId);
+      expect(mumbaiIdx).toBeGreaterThanOrEqual(0);
+      expect(puneIdx).toBeGreaterThan(mumbaiIdx);
+      expect(returned[mumbaiIdx].distanceKm).toBeLessThan(10);
+      expect(returned[puneIdx].distanceKm).toBeGreaterThan(100);
+
+      // Radius filter (within 25 km of Central Mumbai excludes Pune)
+      const radiusRes = await request(app).get('/api/events').query({
+        search: String(uniqueSuffix),
+        lat: 19.076,
+        lng: 72.8777,
+        radiusKm: 25
+      });
+      expect(radiusRes.statusCode).toBe(200);
+      const radiusIds = radiusRes.body.data.events.map((e) => e._id);
+      expect(radiusIds).toContain(mumbaiId);
+      expect(radiusIds).not.toContain(puneId);
+
+      // Clean up test events cleanly from public discovery
+      await Event.updateMany({ _id: { $in: [mumbaiId, puneId] } }, { $set: { status: 'draft' } });
+    });
+
+    it('GET /api/events and POST /events should reject invalid or partial geo parameters with 400', async () => {
+      const partialRes = await request(app).get('/api/events').query({ lat: 19.076 });
+      expect(partialRes.statusCode).toBe(400);
+
+      const rangeRes = await request(app).get('/api/events').query({ lat: 999, lng: 72.87 });
+      expect(rangeRes.statusCode).toBe(400);
+
+      const badRadiusRes = await request(app)
+        .get('/api/events')
+        .query({ lat: 19.076, lng: 72.8777, radiusKm: -10 });
+      expect(badRadiusRes.statusCode).toBe(400);
+
+      const badCreateRes = await request(app)
+        .post(`/api/organizations/${organizationId}/events`)
+        .set('Authorization', `Bearer ${owner.token}`)
+        .send({
+          title: `Partial Geo ${uniqueSuffix}`,
+          latitude: 19.076,
+          startsAt: '2026-12-20T18:00:00.000Z',
+          endsAt: '2026-12-20T22:00:00.000Z'
+        });
+      expect(badCreateRes.statusCode).toBe(400);
+    });
+
     it('GET /api/events/:id should return 404 for draft event', async () => {
       const res = await request(app).get(`/api/events/${draftEventId}`);
       expect(res.statusCode).toBe(404);

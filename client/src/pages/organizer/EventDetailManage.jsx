@@ -10,7 +10,8 @@ import {
   ToggleRight,
   ExternalLink,
   AlertCircle,
-  Ticket
+  Ticket,
+  LocateFixed
 } from 'lucide-react';
 import { eventsApi } from '../../api/events.api';
 import { ticketTypesApi } from '../../api/ticketTypes.api';
@@ -18,6 +19,7 @@ import { formatPaiseToINR } from '../../utils/currency';
 import { formatEventDate } from '../../utils/date';
 import { extractErrorMessage } from '../../utils/errors';
 import { useToast } from '../../context/ToastContext';
+import { useUserLocation } from '../../context/LocationContext';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
@@ -28,6 +30,7 @@ import Input from '../../components/ui/Input';
 export default function EventDetailManage() {
   const { id } = useParams();
   const { showToast } = useToast();
+  const { requestBrowserLocation, locating } = useUserLocation();
 
   const [event, setEvent] = useState(null);
   const [ticketTypes, setTicketTypes] = useState([]);
@@ -40,6 +43,8 @@ export default function EventDetailManage() {
   const [editTitle, setEditTitle] = useState('');
   const [editDesc, setEditDesc] = useState('');
   const [editVenue, setEditVenue] = useState('');
+  const [editLatitude, setEditLatitude] = useState('');
+  const [editLongitude, setEditLongitude] = useState('');
   const [savingEvent, setSavingEvent] = useState(false);
 
   // Publish/Cancel Confirmation Modal State
@@ -72,6 +77,14 @@ export default function EventDetailManage() {
         setEditTitle(ev.title || '');
         setEditDesc(ev.description || '');
         setEditVenue(ev.venue || '');
+        const geoCoords = ev.location?.coordinates;
+        if (Array.isArray(geoCoords) && geoCoords.length === 2) {
+          setEditLongitude(String(geoCoords[0]));
+          setEditLatitude(String(geoCoords[1]));
+        } else {
+          setEditLongitude('');
+          setEditLatitude('');
+        }
       }
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to load event details'));
@@ -86,16 +99,40 @@ export default function EventDetailManage() {
     }
   }, [id]);
 
+  const handlePinEditLocation = async () => {
+    const loc = await requestBrowserLocation();
+    if (loc) {
+      setEditLatitude(String(loc.lat));
+      setEditLongitude(String(loc.lng));
+    }
+  };
+
   const handleUpdateEvent = async (e) => {
     e.preventDefault();
+    const hasLat = editLatitude.trim() !== '';
+    const hasLng = editLongitude.trim() !== '';
+    if (hasLat !== hasLng) {
+      setError('Provide both Latitude and Longitude together, or clear both.');
+      return;
+    }
+
     try {
       setSavingEvent(true);
       setError(null);
-      await eventsApi.updateEvent(id, {
+      const payload = {
         title: editTitle,
         description: editDesc,
         venue: editVenue
-      });
+      };
+      if (hasLat && hasLng) {
+        payload.latitude = Number(editLatitude);
+        payload.longitude = Number(editLongitude);
+      } else {
+        payload.latitude = null;
+        payload.longitude = null;
+      }
+
+      await eventsApi.updateEvent(id, payload);
       setSuccessMsg('Event details updated successfully');
       showToast('Event details saved');
       setIsEditingEvent(false);
@@ -334,6 +371,41 @@ export default function EventDetailManage() {
               value={editVenue}
               onChange={(e) => setEditVenue(e.target.value)}
             />
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div className="sm:col-span-4">
+                <Input
+                  label="Latitude (Optional)"
+                  type="number"
+                  step="any"
+                  placeholder="19.0654"
+                  value={editLatitude}
+                  onChange={(e) => setEditLatitude(e.target.value)}
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <Input
+                  label="Longitude (Optional)"
+                  type="number"
+                  step="any"
+                  placeholder="72.8677"
+                  value={editLongitude}
+                  onChange={(e) => setEditLongitude(e.target.value)}
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  loading={locating}
+                  onClick={handlePinEditLocation}
+                  className="w-full rounded-xl text-xs h-[42px]"
+                >
+                  <LocateFixed className="w-3.5 h-3.5" />
+                  <span>Pin My Location</span>
+                </Button>
+              </div>
+            </div>
 
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" size="sm" onClick={() => setIsEditingEvent(false)}>

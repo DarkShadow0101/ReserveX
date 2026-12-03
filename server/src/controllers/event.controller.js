@@ -34,13 +34,14 @@ async function getOrganizationEvents(req, res, next) {
 // GET /api/events (Public)
 async function getPublicEvents(req, res, next) {
   try {
-    const { events, pagination } = await eventService.getPublicEvents(req.query);
+    const { events, pagination, meta } = await eventService.getPublicEvents(req.query);
 
     res.status(200).json({
       success: true,
       data: {
         events,
-        pagination
+        pagination,
+        ...(meta ? { meta } : {})
       }
     });
   } catch (err) {

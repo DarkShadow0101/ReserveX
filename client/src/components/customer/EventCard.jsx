@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Heart, ArrowRight, Users } from 'lucide-react';
+import { MapPin, Heart, ArrowRight, Users, Navigation } from 'lucide-react';
 import { formatDateBadge } from '../../utils/date';
 import { formatPaiseToINR, formatPriceStarting } from '../../utils/currency';
 import { getEventImage, FALLBACK_EVENT_IMAGE } from '../../mocks/eventImages';
+import { extractEventLatLng, formatDistanceLabel, haversineDistanceKm } from '../../utils/geo';
 import { useToast } from '../../context/ToastContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useUserLocation } from '../../context/LocationContext';
 
 const FAVORITES_KEY = 'reservex-favorites';
 
@@ -29,9 +31,10 @@ function getCompactPriceLabel(ticketTypes) {
   return formatPaiseToINR(minPrice);
 }
 
-export default function EventCard({ event, variant = 'default', className = '' }) {
+export default function EventCard({ event, variant = 'default', className = '', showDistance = true }) {
   const { showToast } = useToast();
   const { isDark } = useTheme();
+  const { userLocation } = useUserLocation();
   const eventKey = String(event._id || event.id || event.title || '');
   const [isFavorite, setIsFavorite] = useState(() => readSavedFavorites().includes(eventKey));
   const [imgSrc, setImgSrc] = useState(() => getEventImage(event));
@@ -42,6 +45,15 @@ export default function EventCard({ event, variant = 'default', className = '' }
   const eventHref = event.isDemo
     ? `/events?search=${encodeURIComponent(event.title || '')}`
     : `/events/${event._id || event.id}`;
+
+  const resolvedCoords = extractEventLatLng(event);
+  const computedDistanceKm =
+    event.distanceKm !== undefined && event.distanceKm !== null
+      ? Number(event.distanceKm)
+      : userLocation && resolvedCoords
+      ? haversineDistanceKm(userLocation.lat, userLocation.lng, resolvedCoords.lat, resolvedCoords.lng)
+      : null;
+  const distanceLabel = showDistance ? formatDistanceLabel(computedDistanceKm) : null;
 
   const verifiedAttendeeCount = event.attendeeCount ?? event.goingCount ?? null;
 
@@ -105,18 +117,26 @@ export default function EventCard({ event, variant = 'default', className = '' }
           <div className="absolute inset-0 bg-gradient-to-t from-[#060709] via-[#060709]/40 to-black/25" />
         </div>
 
-        {/* Top Row: High-Contrast Live Pill + Date Tag */}
+        {/* Top Row: High-Contrast Live Pill + Distance / Date Tag */}
         <div className="relative z-20 pointer-events-none flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500 text-[#04140D] font-mono text-[11px] font-bold uppercase tracking-wider shadow-sm">
             <span className="w-1.5 h-1.5 rounded-full bg-[#04140D]" />
             OPEN
           </span>
 
-          {dateBadge && dateBadge.date !== '--' && (
-            <span className="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-sm border border-white/15 font-mono text-[11px] font-medium text-slate-200">
-              {dateBadge.date} {dateBadge.month}
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {distanceLabel && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-sm border border-[#38BDF8]/35 font-mono text-[11px] font-semibold text-[#7DD3FC]">
+                <Navigation className="w-2.5 h-2.5" />
+                {distanceLabel}
+              </span>
+            )}
+            {dateBadge && dateBadge.date !== '--' && (
+              <span className="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-sm border border-white/15 font-mono text-[11px] font-medium text-slate-200">
+                {dateBadge.date} {dateBadge.month}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Bottom Metadata Row: Title + City on Left, Price on Right */}
@@ -183,6 +203,15 @@ export default function EventCard({ event, variant = 'default', className = '' }
         >
           <Heart className={`w-4 h-4 transition-transform ${isFavorite ? 'fill-current scale-110' : ''}`} />
         </button>
+
+        {distanceLabel && (
+          <div className="absolute bottom-3 left-3.5">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-[11px] font-semibold bg-[#090A0E]/90 text-[#7DD3FC] border border-[#38BDF8]/30 backdrop-blur-sm shadow-sm">
+              <Navigation className="w-3 h-3 text-[#38BDF8]" />
+              {distanceLabel}
+            </span>
+          </div>
+        )}
 
         {event.isDemo && (
           <div className="absolute bottom-3 right-3.5">
