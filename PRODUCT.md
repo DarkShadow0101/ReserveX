@@ -37,7 +37,7 @@ Atomic, zero-overselling ticket inventory holds paired with idempotent Razorpay 
 
 ## Evidence on Hand
 
-- Production codebase in `client/` and `server/` with automated backend Jest coverage (`97` tests across `8` suites) and Vite production build.
+- Production codebase in `client/` and `server/` with automated backend Jest coverage (`102` tests across `9` suites) and Vite production build.
 - No external testimonials, press quotes, or customer case studies are on hand; future work must not invent them.
 
 ## Product Principles

@@ -25,6 +25,7 @@ ReserveX is a **multi-tenant event ticketing platform** (similar to BookMyShow /
 | **Payments** | **Razorpay SDK + HMAC-SHA256** | Creates payment orders, verifies payment signatures, processes refunds, and handles server-to-server webhooks. |
 | **Frontend** | **React 19 + Vite + React Router 7 + Tailwind CSS** | Single-Page Application (SPA) with lazy-loaded routes, dark/light theme, geolocation discovery, and responsive UI. |
 | **Geolocation** | **GeoJSON `2dsphere` + Haversine** (`server/src/utils/geo.js`, `LocationContext.jsx`) | Stores optional `[lng, lat]` event coordinates, auto-infers known Indian city/venue coordinates, and ranks events by distance (`distanceKm`). |
+| **AI Concierge** | **`@google/genai` Interactions API** (`chat.service.js`, `ChatWidget.jsx`) | Gemini `gemini-4-hydrogen` tool-calling assistant (`search_events`, `get_my_status`) with `qrToken` scrubbing and live DB fallback. |
 | **QR & Charts** | **qrcode.react**, **html5-qrcode**, **Recharts** | Renders QR codes for customers, scans QR codes via webcam for gate staff, and draws revenue charts on the Organizer Dashboard. |
 
 ---
@@ -191,6 +192,11 @@ Payments happen across two networks (your server + Razorpay's servers), so anyth
 - **Why `geoPointSchema` Uses `default: undefined`**: If Mongoose sets `location: {}` or `{ type: 'Point' }` without `coordinates` on an event without GPS coords, MongoDB's `2dsphere` index rejects the write. Defining `location` with a subschema and `default: undefined` (paired with `{ sparse: true }`) ensures events without coordinates stay cleanly omitted in MongoDB.
 - **Automatic City/Venue Inference + Haversine Ranking**: If an organizer doesn't type coordinates or click **Pin My Location**, `inferVenueCoordinates(venue)` checks known hubs/landmarks first (e.g., BKC vs Lower Parel vs Andheri inside Mumbai) and falls back to Indian city centers. When `GET /api/events?lat=&lng=&radiusKm=&sort=nearest` runs, `event.service.js` computes great-circle **Haversine** distances (`distanceKm`), filters within `radiusKm` before pagination, and returns `meta.userLocation.nearestCity`.
 
+### Concept I: Read-Only AI Concierge & Privacy Guardrails (`chat.service.js`)
+- **Never Call External LLM APIs From React:** API keys (`GEMINI_API_KEY`) stay strictly on the Express backend (`POST /api/chat`), guarded by `chatLimiter` and Zod length validation (`1..500` chars).
+- **Grounded Database Tool Calling (`Interactions API`):** Instead of guessing concert lineups or prices, `chat.service.js` runs `@google/genai` (`gemini-4-hydrogen`, `store: false`) in a bounded function-calling loop (`MAX_TOOL_ROUNDS = 3`) calling `search_events` (backed by `eventService.getPublicEvents`) and `get_my_status` (using verified `req.user._id` via `optionalAuthMiddleware`).
+- **Secret Scrubbing & Resilient Fallback:** `get_my_status` explicitly omits `qrToken` signatures so gate credentials never leave your backend. If `GEMINI_API_KEY` is unset or rate-limited, `generateFallbackReply` queries live MongoDB directly so the bottom-right `ChatWidget` always answers truthfully with clickable `/events/:id` cards.
+
 ---
 
 ## 6. Frontend Architecture (`client/src/`)
@@ -224,3 +230,4 @@ Payments happen across two networks (your server + Razorpay's servers), so anyth
 | **Bookings** | `POST /api/bookings`, `POST /api/bookings/:id/cancel`, `GET /my` | Authenticated | Reserve 10-min hold, cancel hold, view bookings |
 | **Payments** | `POST /api/payments/create-order`, `/verify`, `/webhook` | Customer / Razorpay | Create order, verify HMAC signature, handle webhooks |
 | **Tickets** | `GET /api/tickets/my`, `POST /api/tickets/checkin` | Customer / Gate Staff | View QR passes / scan & mark ticket `USED` |
+| **AI Chat** | `POST /api/chat` | Public / Optional JWT | Gemini Interactions AI Concierge (`search_events` & sanitized `get_my_status`) |

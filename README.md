@@ -16,7 +16,8 @@ ReserveX is a full-stack, multi-tenant event ticketing and venue check-in platfo
 - **Multi-Tenancy & RBAC**: Scoped `Membership` model per organization (`owner` | `staff`), `requireOrgRole` middleware, and transactional `ownerCount` last-owner protection.
 - **Payments & Webhooks**: Razorpay (order creation, HMAC-SHA256 checkout verification, and raw-body signed `WebhookEvent` deduplication).
 - **Digital Ticketing**: HMAC-SHA256 signed QR tokens (`base64url`) with strict single-use (`VALID` -> `USED`) gate check-in enforcement.
-- **Testing**: Jest + Supertest integration suite (`8` suites / `97` tests) against live MongoDB Atlas.
+- **AI Event Concierge**: Read-only Gemini assistant (`@google/genai`, `gemini-4-hydrogen` via Interactions API) on `POST /api/chat` with live DB tool calling (`search_events`, `get_my_status`), strict `qrToken` scrubbing, `chatLimiter`, and automatic DB fallback when `GEMINI_API_KEY` is unset.
+- **Testing**: Jest + Supertest integration suite (`9` suites / `102` tests) against live MongoDB Atlas.
 
 ---
 
@@ -27,7 +28,7 @@ ReserveX/
 ├── client/                     # React + Vite frontend
 │   ├── src/
 │   │   ├── api/                # Axios client + endpoint wrappers
-│   │   ├── components/         # AuthShell, Customer cards, Organizer charts/nav, UI kit
+│   │   ├── components/         # AuthShell, ChatWidget, Customer cards, Organizer charts/nav, UI kit
 │   │   ├── context/            # AuthContext, LocationContext, OrgContext, ThemeContext, ToastContext
 │   │   ├── pages/              # Customer (Home, Explore, Detail, Checkout, Wallet) & Organizer Studio
 │   │   ├── utils/              # currency.js, date.js, errors.js, geo.js
@@ -37,16 +38,16 @@ ReserveX/
 ├── server/
 │   ├── src/
 │   │   ├── config/             # db.js, env.js startup validator, razorpay.js
-│   │   ├── controllers/        # auth, booking, event, health, org, payment, ticket, ticketType
+│   │   ├── controllers/        # auth, booking, chat, event, health, org, payment, ticket, ticketType
 │   │   ├── jobs/               # expireHolds.job.js (automatic 10m seat release)
-│   │   ├── middleware/         # auth, errorHandler, requireOrgRole, rateLimit, validate
+│   │   ├── middleware/         # auth (+ optionalAuth), errorHandler, requireOrgRole, rateLimit, validate
 │   │   ├── models/             # User, Org, Membership, Event, TicketType, Booking, Payment, Ticket, WebhookEvent
-│   │   ├── routes/             # Feature routers
+│   │   ├── routes/             # Feature routers (including /api/chat)
 │   │   ├── seeds/              # seedDemo.js (idempotent demo events + geo coords + INR tiers)
-│   │   ├── services/           # Transactional business logic
+│   │   ├── services/           # Transactional & AI concierge business logic
 │   │   ├── utils/              # errors.js, geo.js (Haversine & city coordinate inference)
 │   │   └── validators/         # Zod request schemas
-│   ├── tests/                  # 8 Jest + Supertest integration test suites (97 tests)
+│   ├── tests/                  # 9 Jest + Supertest integration test suites (102 tests)
 │   └── package.json
 ├── ARCHITECTURE.md             # Detailed backend engineering notes
 ├── BACKEND_ARCHITECTURE.md     # API security & deployment notes
@@ -82,7 +83,7 @@ npm run dev
 ```
 
 ### 4. Run Automated Backend Integration Tests
-Runs all `8` test suites (`97` tests) against MongoDB:
+Runs all `9` test suites (`102` tests) against MongoDB:
 ```bash
 cd server
 npm test
@@ -130,6 +131,7 @@ npm run build
 | **Tickets** | `GET` | `/api/tickets/:id` | Customer/Org | View single digital ticket with event & QR token |
 | **Tickets** | `POST` | `/api/tickets/checkin` | Owner/Staff | Verify signed QR token & enforce single-use gate entry |
 | **Tickets** | `GET` | `/api/events/:id/tickets` | Owner/Staff | Organizer view of attendee list & check-in statuses |
+| **AI Chat** | `POST` | `/api/chat` | Optional Auth | Gemini AI concierge + live event search & booking/ticket status summary |
 
 ---
 
@@ -157,3 +159,6 @@ npm run build
 
 7. **Location-Based Nearby Discovery & Distance Ranking**:
    `Event` documents store optional GeoJSON Point coordinates (`location: { type: 'Point', coordinates: [lng, lat] }`) backed by a sparse `2dsphere` index. When an organizer creates an event with only a venue name (e.g., `"Bandra, Mumbai"`), `geo.js` infers hub coordinates automatically unless explicit GPS coordinates are pinned. Customer requests passing `?lat=&lng=&radiusKm=&sort=nearest` compute exact great-circle Haversine distances (`distanceKm`), filter within radius, and fall back gracefully to client-side city hub presets if browser GPS permission is declined.
+
+8. **Read-Only AI Concierge (`POST /api/chat` + `ChatWidget.jsx`)**:
+   Uses `@google/genai` (`gemini-4-hydrogen` via the Interactions API) with read-only database tool declarations (`search_events` & `get_my_status`). Conversations strip `qrToken` secrets and PII before passing account summaries to the model, never mutate holds/payments automatically, respect strict Zod/rate-limit rules (`chatLimiter`), and automatically fall back to live MongoDB intent matching when `GEMINI_API_KEY` is omitted or throttled.

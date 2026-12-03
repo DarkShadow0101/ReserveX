@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — ReserveX
 
-Status: CONFIRMED & IMPLEMENTED (Updated 2026-12-03). All Phase 1 through 8 capabilities plus GeoJSON Nearby Events discovery and Dual Dark/Light Themes are implemented and verified against MongoDB Atlas.
+Status: CONFIRMED & IMPLEMENTED (Updated 2026-12-03). All Phase 1 through 8 capabilities plus GeoJSON Nearby Events discovery, Dual Dark/Light Themes, and Gemini AI Concierge are implemented and verified against MongoDB Atlas.
 
 ---
 
@@ -62,6 +62,7 @@ ReserveX/
 │   │   ├── controllers/
 │   │   │   ├── auth.controller.js
 │   │   │   ├── booking.controller.js
+│   │   │   ├── chat.controller.js
 │   │   │   ├── event.controller.js
 │   │   │   ├── health.controller.js
 │   │   │   ├── organization.controller.js
@@ -89,6 +90,7 @@ ReserveX/
 │   │   ├── routes/
 │   │   │   ├── auth.routes.js
 │   │   │   ├── booking.routes.js
+│   │   │   ├── chat.routes.js
 │   │   │   ├── event.routes.js
 │   │   │   ├── health.routes.js
 │   │   │   ├── organization.routes.js
@@ -97,6 +99,7 @@ ReserveX/
 │   │   │   └── ticketType.routes.js
 │   │   ├── services/
 │   │   │   ├── booking.service.js   # Concurrency-safe holds, cancellations, expiry
+│   │   │   ├── chat.service.js      # Gemini Interactions AI Concierge + read-only DB tool loop
 │   │   │   ├── event.service.js     # Lifecycle, public discovery, organizer updates
 │   │   │   ├── organization.service.js # Org creation, co-owners, last-owner guard
 │   │   │   ├── payment.service.js   # Razorpay orders, HMAC checkout, signed webhooks
@@ -108,6 +111,7 @@ ReserveX/
 │   │   ├── validators/
 │   │   │   ├── auth.validator.js
 │   │   │   ├── booking.validator.js
+│   │   │   ├── chat.validator.js
 │   │   │   ├── event.validator.js
 │   │   │   ├── organization.validator.js
 │   │   │   ├── payment.validator.js
@@ -118,6 +122,7 @@ ReserveX/
 │   └── tests/
 │       ├── auth.test.js             # Auth integration tests
 │       ├── booking.test.js          # Parallel load concurrency tests
+│       ├── chat.test.js             # Gemini tool loop, validation, privacy & fallback tests
 │       ├── event.test.js            # Event lifecycle, discovery & geo proximity tests
 │       ├── health.test.js           # Health check tests
 │       ├── organization.test.js     # Multi-tenancy isolation & race tests
@@ -388,6 +393,7 @@ VALID (Issued) ──gate QR scan & check-in──▶ USED (Single-Use Locked)
 | **Tickets** | `GET` | `/api/tickets/:id` | Customer/Org | Single ticket detail view |
 | **Tickets** | `POST` | `/api/tickets/checkin` | Owner/Staff | Verify signed QR token & check in attendee |
 | **Tickets** | `GET` | `/api/events/:id/tickets` | Owner/Staff | Organizer attendee list & attendance counts |
+| **AI Chat** | `POST` | `/api/chat` | Optional Auth | Read-only Gemini AI concierge + live event & ticket status lookup |
 
 ---
 
@@ -411,6 +417,7 @@ Every feature is covered by automated integration tests running live against a M
 ```text
 PASS tests/auth.test.js
 PASS tests/booking.test.js
+PASS tests/chat.test.js
 PASS tests/event.test.js
 PASS tests/health.test.js
 PASS tests/organization.test.js
@@ -418,9 +425,9 @@ PASS tests/payment.test.js
 PASS tests/ticket.test.js
 PASS tests/ticketType.test.js
 
-Test Suites: 8 passed, 8 total
-Tests:       97 passed, 97 total
-Time:        71.201s
+Test Suites: 9 passed, 9 total
+Tests:       102 passed, 102 total
+Time:        78.418s
 ```
 
 ---
@@ -455,3 +462,4 @@ Time:        71.201s
 | 2026-11-12 | Phase 6: Razorpay Integration & Webhook Idempotency | HMAC-SHA256 verification and `WebhookEvent` deduplication protect against duplicate orders and webhooks |
 | 2026-11-12 | Phase 7: Cryptographic QR Ticketing & Single-Use Check-In | Signed base64url QR tokens with database single-use lock prevent ticket duplication and pass sharing |
 | 2026-12-03 | Location-Based Nearby Discovery (GeoJSON `2dsphere` + Haversine) | Uses sparse `geoPointSchema` (`default: undefined`) plus automatic city/venue coordinate inference (`utils/geo.js`) so both GPS-pinned and venue-text events rank smoothly by `distanceKm` without external geocoding API keys |
+| 2026-12-03 | Read-Only AI Concierge (`POST /api/chat` + `@google/genai`) | Keeps `GEMINI_API_KEY` server-side via Interactions API tool calling (`search_events`, `get_my_status`), scrubs `qrToken` secrets before sending data to LLM, and preserves automatic live-DB fallback when unconfigured |

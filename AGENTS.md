@@ -31,8 +31,9 @@ can fully explain in interviews. Understanding matters more than speed.
 
 ## 3. Out of scope for now (do not add unless explicitly asked)
 
-Redis, BullMQ or any queue, WebSockets/Socket.IO, AI or agentic features,
+Redis, BullMQ or any queue, WebSockets/Socket.IO, autonomous/mutating AI agents,
 microservices, seat maps, TypeScript, Supabase Auth, GraphQL.
+*(Note: The read-only Gemini AI Event Concierge at `POST /api/chat` with live DB tool calling was explicitly requested and added cleanly without mutating bookings or payments.)*
 These may be added later, only when a measured need is shown.
 
 ## 4. How to work with the developer

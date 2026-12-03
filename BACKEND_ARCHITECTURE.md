@@ -80,6 +80,11 @@ Payments can confirm through **two concurrent paths**:
 - When organizers omit explicit `latitude`/`longitude`, `createEvent`/`updateEvent` and query-time `resolveEventCoordinates` automatically match specific landmarks (e.g., BKC, Lower Parel, Andheri, Vagator, Indiranagar, HICC) and Indian cities cleanly without third-party geocoding API dependencies.
 - `GET /api/events?lat=&lng=&radiusKm=&sort=nearest` validates coordinates (`-90..90`, `-180..180`), calculates Haversine great-circle distances (`distanceKm`), filters by radius prior to pagination, and enriches `meta.userLocation.nearestCity`.
 
+### E. Read-Only Gemini AI Concierge (`server/src/services/chat.service.js`)
+- Uses the official `@google/genai` SDK (`gemini-4-hydrogen` via `ai.interactions.create` with `store: false`) and executes read-only tools (`search_events`, `get_my_status`) over live MongoDB services.
+- Uses `optionalAuthMiddleware` (`auth.middleware.js`) so both guests and signed-in customers can chat while strictly deriving user identity from verified JWT (`req.user._id`) and stripping `qrToken` before constructing LLM tool results.
+- Protected by dedicated `chatLimiter` (`rateLimit.middleware.js`), Zod `chatMessageSchema` bounds (`1..500` chars), and a deterministic live-DB fallback engine when `GEMINI_API_KEY` is absent or throttled.
+
 ---
 
 ## 4. Production Security Checklist
@@ -90,7 +95,7 @@ Payments can confirm through **two concurrent paths**:
 | Security HTTP headers | `helmet()` + `app.disable('x-powered-by')` | `server/src/app.js` |
 | Strict multi-origin CORS | Normalized origin whitelist + `credentials: true` | `server/src/app.js` |
 | Payload size & ReDoS protection | `100kb` JSON limit + `escapeRegex` search input | `server/src/app.js`, `server/src/services/event.service.js` |
-| Tiered rate limiting | `authLimiter` (auth), `bookingLimiter` (holds/orders), `apiLimiter` (`/api`, webhook-exempt) | `server/src/middleware/rateLimit.middleware.js` |
+| Tiered rate limiting | `authLimiter` (auth), `bookingLimiter` (holds/orders), `chatLimiter` (AI concierge), `apiLimiter` (`/api`, webhook-exempt) | `server/src/middleware/rateLimit.middleware.js` |
 | Password & session hygiene | `bcrypt` hashing, `httpOnly` + `SameSite`/`Secure` production cookies, `/api/auth/logout` | `server/src/controllers/auth.controller.js` |
 | Tenant & RBAC isolation | JWT check (`authMiddleware`) + org membership role check (`requireOrgRole`) | `server/src/middleware/auth.middleware.js`, `org.middleware.js` |
 | Schema validation | Strict Zod schemas on body/params/query before controllers execute | `server/src/middleware/validate.middleware.js` |
@@ -103,5 +108,5 @@ Payments can confirm through **two concurrent paths**:
 2. `server/src/config/env.js` & `server/src/config/db.js` — Config safety & database connection.
 3. `server/src/middleware/` (`auth`, `org`, `validate`, `rateLimit`, `error`) — Request guards.
 4. `server/src/models/` — MongoDB document structure & relational references.
-5. `server/src/services/booking.service.js` -> `payment.service.js` -> `ticket.service.js` -> `event.service.js` & `utils/geo.js` — Core transactional ticketing & geo discovery engine.
+5. `server/src/services/booking.service.js` -> `payment.service.js` -> `ticket.service.js` -> `event.service.js` -> `chat.service.js` & `utils/geo.js` — Core transactional ticketing, geo discovery & AI concierge engine.
 6. `server/tests/*.test.js` — Real integration tests against MongoDB covering concurrency, webhook races, and security rules.
