@@ -56,7 +56,7 @@ export default function SearchFilterBar({
       <form
         onSubmit={handleSubmit}
         className={`w-full glass-card rounded-xl p-1.5 flex flex-col lg:flex-row items-stretch lg:items-center gap-1.5 lg:gap-0 ${
-          isDark ? 'border-white/10 focus-within:border-indigo-400/50' : 'border-slate-900/12 focus-within:border-indigo-500/50'
+          isDark ? 'border-white/10 focus-within:border-[#FF4D2D]/50' : 'border-slate-900/12 focus-within:border-[#D9381E]/50'
         }`}
       >
         <div className="w-full lg:flex-1 min-w-0 flex items-center gap-2.5 px-3.5 py-2">
@@ -115,7 +115,7 @@ export default function SearchFilterBar({
             size="md"
             title="Search events"
             aria-label="Search Events"
-            className="w-full lg:w-10 lg:h-10 lg:p-0 rounded-lg flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(99,102,241,0.35)]"
+            className="w-full lg:w-10 lg:h-10 lg:p-0 rounded-lg flex items-center justify-center shrink-0"
           >
             <span className="lg:hidden mr-2">Search Events</span>
             <ArrowRight className="w-4 h-4" />
@@ -134,11 +134,11 @@ export default function SearchFilterBar({
         <div
           className={`flex-1 flex items-center border rounded-xl px-4 py-3 transition-colors ${
             isDark
-              ? 'bg-[#090A0E]/60 border-white/10 focus-within:border-indigo-400/60 backdrop-blur-sm'
-              : 'bg-slate-50 border-slate-900/12 focus-within:border-indigo-500/60'
+              ? 'bg-[#090A0E]/60 border-white/10 focus-within:border-[#FF4D2D]/60 backdrop-blur-sm'
+              : 'bg-slate-50 border-slate-900/12 focus-within:border-[#D9381E]/60'
           }`}
         >
-          <Search className="w-4 h-4 text-indigo-400 shrink-0 mr-3" />
+          <Search className="w-4 h-4 text-[#FF4D2D] shrink-0 mr-3" />
           <input
             type="text"
             aria-label="Search events"
@@ -151,7 +151,7 @@ export default function SearchFilterBar({
           />
         </div>
 
-        <Button type="submit" variant="primary" size="md" className="rounded-xl px-6 py-3 shrink-0 shadow-[0_0_20px_rgba(99,102,241,0.35)]">
+        <Button type="submit" variant="primary" size="md" className="rounded-xl px-6 py-3 shrink-0">
           <span>Find Events</span>
           <ArrowRight className="w-4 h-4" />
         </Button>
@@ -163,7 +163,7 @@ export default function SearchFilterBar({
           onChange={setLocation}
           options={LOCATION_OPTIONS}
           icon={MapPin}
-          iconClassName="text-indigo-400"
+          iconClassName="text-[#FF4D2D]"
           variant="boxed"
           ariaLabel="Filter by location"
         />
@@ -173,7 +173,7 @@ export default function SearchFilterBar({
           onChange={setCategory}
           options={CATEGORY_OPTIONS}
           icon={Grid}
-          iconClassName="text-indigo-400"
+          iconClassName="text-[#38BDF8]"
           variant="boxed"
           ariaLabel="Filter by category"
         />

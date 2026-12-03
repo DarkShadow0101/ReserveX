@@ -418,20 +418,20 @@ html.light [class~='bg-slate-950'] * {
 .glow-orb--primary {
   width: 700px;
   height: 700px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.35), transparent 70%);
+  background: radial-gradient(circle, rgba(255, 77, 45, 0.24), transparent 70%);
 }
 
 .glow-orb--secondary {
   width: 500px;
   height: 500px;
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.28), transparent 70%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.22), transparent 70%);
   animation: orb-drift 10s ease-in-out infinite;
 }
 
 .glow-orb--tertiary {
   width: 400px;
   height: 400px;
-  background: radial-gradient(circle, rgba(168, 85, 247, 0.22), transparent 70%);
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.18), transparent 70%);
   animation: orb-drift 12s ease-in-out infinite reverse;
 }
 
@@ -442,7 +442,7 @@ html.light [class~='bg-slate-950'] * {
   left: 0;
   width: 600px;
   height: 600px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.18), transparent 60%);
+  background: radial-gradient(circle, rgba(255, 77, 45, 0.12), transparent 60%);
   border-radius: 50%;
   pointer-events: none;
   z-index: 0;
@@ -495,19 +495,26 @@ html.light [class~='bg-slate-950'] * {
 }
 
 .glass-card:hover {
-  border-color: rgba(99, 102, 241, 0.4);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 30px rgba(99, 102, 241, 0.15);
+  border-color: rgba(255, 77, 45, 0.38);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 28px rgba(255, 77, 45, 0.14);
 }
 
 .text-gradient {
-  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 40%, #6366f1 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 45%, #38bdf8 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-.text-gradient-indigo {
-  background: linear-gradient(135deg, #818cf8 0%, #6366f1 50%, #a855f7 100%);
+.text-gradient-stage {
+  background: linear-gradient(135deg, #ff7a59 0%, #ff4d2d 50%, #fbbf24 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+html.light .text-gradient-stage {
+  background: linear-gradient(135deg, #d9381e 0%, #ea580c 55%, #d97706 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

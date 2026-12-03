@@ -120,7 +120,7 @@ export default function EventCard({ event, variant = 'default', className = '' }
         {/* Bottom Metadata Row: Title + City on Left, Price on Right */}
         <div className="relative z-20 pointer-events-none flex items-end justify-between gap-3 pt-8">
           <div className="min-w-0">
-            <h3 className="font-sans text-base sm:text-lg font-bold tracking-tight text-white truncate group-hover:text-indigo-300 transition-colors">
+            <h3 className="font-sans text-base sm:text-lg font-bold tracking-tight text-white truncate group-hover:text-[#FDBA74] transition-colors">
               {event.title}
             </h3>
             <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-300 truncate">
@@ -164,7 +164,7 @@ export default function EventCard({ event, variant = 'default', className = '' }
           <span className="block font-mono text-base font-bold leading-tight text-white">
             {dateBadge.date}
           </span>
-          <span className="block font-mono text-[9px] font-bold tracking-wider text-indigo-400">
+          <span className="block font-mono text-[9px] font-bold tracking-wider text-[#FDBA74]">
             {dateBadge.month}
           </span>
         </div>
@@ -175,7 +175,7 @@ export default function EventCard({ event, variant = 'default', className = '' }
           aria-label={isFavorite ? 'Remove from favorites' : 'Save to favorites'}
           className={`absolute top-3.5 right-3.5 p-2.5 rounded-full border transition-all duration-200 active:scale-110 cursor-pointer backdrop-blur-sm ${
             isFavorite
-              ? 'bg-indigo-500 border-indigo-500 text-white scale-105 shadow-[0_0_15px_rgba(99,102,241,0.5)]'
+              ? 'bg-[#FF4D2D] border-[#FF4D2D] text-white scale-105 shadow-[0_0_15px_rgba(255,77,45,0.45)]'
               : 'bg-white/[0.08] border-white/15 text-white/85 hover:bg-white/[0.15] hover:text-white'
           }`}
         >
@@ -194,13 +194,13 @@ export default function EventCard({ event, variant = 'default', className = '' }
       <div className="p-5 flex-1 flex flex-col justify-between">
         <div>
           <Link to={eventHref} className="block">
-            <h3 className="text-lg font-sans font-bold tracking-tight text-white group-hover:text-indigo-300 transition-colors line-clamp-1">
+            <h3 className="text-lg font-sans font-bold tracking-tight text-white group-hover:text-[#7DD3FC] transition-colors line-clamp-1">
               {event.title}
             </h3>
           </Link>
 
           <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
-            <MapPin className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <MapPin className="w-3.5 h-3.5 text-[#FF4D2D] shrink-0" />
             <span className="truncate">{event.venue || 'Venue to be announced'}</span>
           </div>
         </div>
@@ -221,10 +221,10 @@ export default function EventCard({ event, variant = 'default', className = '' }
           ) : (
             <Link
               to={eventHref}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 group-hover:text-indigo-300 transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 group-hover:text-[#7DD3FC] transition-colors"
             >
               <span>View Event</span>
-              <span className="w-7 h-7 rounded-full bg-indigo-500 text-white flex items-center justify-center group-hover:translate-x-0.5 transition-transform shadow-[0_0_15px_rgba(99,102,241,0.4)]">
+              <span className="w-7 h-7 rounded-full bg-[#FF4D2D] text-white flex items-center justify-center group-hover:translate-x-0.5 transition-transform shadow-[0_0_15px_rgba(255,77,45,0.35)]">
                 <ArrowRight className="w-3.5 h-3.5" />
               </span>
             </Link>

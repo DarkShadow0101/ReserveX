@@ -60,7 +60,7 @@ export default function Home() {
   const [heroImgSrc, setHeroImgSrc] = useState(HERO_IMAGE);
 
   // Scroll-reveal for sections below the fold
-  useScrollReveal({ threshold: 0.1, rootMargin: '0px 0px -100px 0px' });
+  useScrollReveal({ threshold: 0.05, rootMargin: '0px 0px -20px 0px' });
 
   useEffect(() => {
     async function loadEvents() {
@@ -150,7 +150,7 @@ export default function Home() {
             className="absolute inset-x-0 top-0 h-[720px] z-0 pointer-events-none"
             style={{
               background:
-                'radial-gradient(ellipse 65% 45% at 50% 0%, rgba(99, 102, 241, 0.08), transparent 72%), linear-gradient(to bottom, #ffffff 0%, #f8fafc 100%)'
+                'radial-gradient(ellipse 65% 45% at 50% 0%, rgba(217, 56, 30, 0.07), transparent 72%), linear-gradient(to bottom, #ffffff 0%, #f8fafc 100%)'
             }}
           />
         )}
@@ -158,18 +158,18 @@ export default function Home() {
         <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center">
           {/* Customer-focused stage eyebrow */}
           <div
-            className={`reveal reveal-delay-1 inline-flex items-center justify-center gap-2 px-3.5 py-1 rounded-full border backdrop-blur-md font-mono text-[11px] uppercase tracking-[0.18em] whitespace-nowrap ${
+            className={`animate-fade-up inline-flex items-center justify-center gap-2 px-3.5 py-1 rounded-full border backdrop-blur-md font-mono text-[11px] uppercase tracking-[0.18em] whitespace-nowrap ${
               isDark
-                ? 'bg-white/[0.06] border-white/15 text-indigo-300 shadow-[0_0_20px_rgba(99,102,241,0.15)]'
+                ? 'bg-white/[0.06] border-white/15 text-[#7DD3FC] shadow-[0_0_20px_rgba(56,189,248,0.12)]'
                 : 'bg-white border-slate-200 text-slate-700 shadow-sm'
             }`}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" aria-hidden="true" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0" aria-hidden="true" />
             <span>[ Live Shows • Comedy • QR Pass ]</span>
           </div>
 
           {/* Towering condensed + editorial italic headline */}
-          <h1 className="reveal reveal-delay-2 mt-4 w-full text-center text-[2.45rem] sm:text-6xl lg:text-[4.75rem] leading-none">
+          <h1 className="animate-fade-up-delay-1 mt-4 w-full text-center text-[2.45rem] sm:text-6xl lg:text-[4.75rem] leading-none">
             <span
               className={`block font-display uppercase font-bold tracking-tight leading-[0.94] ${
                 isDark ? 'text-white drop-shadow-[0_6px_30px_rgba(0,0,0,0.85)]' : 'text-[#0F172A]'
@@ -178,7 +178,7 @@ export default function Home() {
               Unforgettable Live
             </span>
             <span
-              className={`block font-serif italic font-normal text-[2.15rem] sm:text-5xl lg:text-[4.25rem] leading-[1.0] mt-1 text-gradient-indigo ${
+              className={`block font-serif italic font-normal text-[2.15rem] sm:text-5xl lg:text-[4.25rem] leading-[1.0] mt-1 text-gradient-stage ${
                 isDark ? 'drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]' : ''
               }`}
             >
@@ -187,7 +187,7 @@ export default function Home() {
           </h1>
 
           <p
-            className={`reveal reveal-delay-3 mt-3 text-lg text-center max-w-2xl leading-relaxed ${
+            className={`animate-fade-up-delay-2 mt-3 text-base sm:text-lg text-center max-w-2xl leading-relaxed ${
               isDark ? 'text-slate-200' : 'text-slate-600'
             }`}
           >
@@ -195,12 +195,12 @@ export default function Home() {
           </p>
 
           {/* Primary CTA + My Tickets */}
-          <div className="reveal reveal-delay-3 mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="animate-fade-up-delay-2 mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link to="/events">
               <Button
                 variant="primary"
                 size="lg"
-                className="px-8 py-3 text-sm font-semibold shadow-[0_0_25px_rgba(99,102,241,0.45)]"
+                className="px-8 py-3 text-sm font-semibold"
               >
                 <span>Explore Events</span>
                 <ArrowRight className="w-4 h-4" />
@@ -209,7 +209,7 @@ export default function Home() {
 
             <Link
               to="/my-tickets"
-              className={`px-6 py-3 rounded-xl border text-sm font-semibold transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+              className={`px-6 py-3 rounded-xl border text-sm font-semibold transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] ${
                 isDark
                   ? 'bg-white/[0.06] hover:bg-white/[0.12] border-white/20 hover:border-white/35 text-white'
                   : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-slate-300 text-slate-900 shadow-sm'
@@ -220,7 +220,7 @@ export default function Home() {
           </div>
 
           {/* Compact Integrated Search Strip */}
-          <div className="reveal reveal-delay-4 w-full max-w-4xl mt-10">
+          <div className="animate-fade-up-delay-2 w-full max-w-4xl mt-10">
             <SearchFilterBar onSearch={handleSearch} variant="dark-glass" />
           </div>
 
@@ -239,8 +239,8 @@ export default function Home() {
                   <span
                     className={`font-mono text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border whitespace-nowrap ${
                       isDark
-                        ? 'text-indigo-300 bg-white/[0.06] border-white/10'
-                        : 'text-slate-600 bg-white border-slate-200'
+                        ? 'text-[#FDBA74] bg-[#FB923C]/10 border-[#FB923C]/25'
+                        : 'text-[#C2410C] bg-[#FFEDD5] border-[#C2410C]/15'
                     }`}
                   >
                     Sample Lineup
@@ -255,7 +255,7 @@ export default function Home() {
                 }`}
               >
                 <span>View All</span>
-                <ArrowRight className="w-3.5 h-3.5 text-indigo-400 transition-transform group-hover:translate-x-0.5" />
+                <ArrowRight className="w-3.5 h-3.5 text-[#FF4D2D] transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
 
@@ -270,7 +270,6 @@ export default function Home() {
                     key={event._id || event.id}
                     event={event}
                     variant="bento-open"
-                    className="reveal"
                   />
                 ))}
               </div>
@@ -328,7 +327,7 @@ export default function Home() {
               to="/events"
             >
               <span>View All Events</span>
-              <ArrowRight className="w-4 h-4 text-indigo-400 transition-transform group-hover:translate-x-1" />
+              <ArrowRight className="w-4 h-4 text-[#FF4D2D] transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
 
@@ -378,7 +377,7 @@ export default function Home() {
 
               <div className="flex flex-wrap gap-3 pt-1 text-xs sm:text-sm">
                 <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl backdrop-blur-md border bg-black/40 border-white/15 text-slate-100">
-                  <QrCode className="w-5 h-5 text-indigo-400 shrink-0" />
+                  <QrCode className="w-5 h-5 text-[#38BDF8] shrink-0" />
                   <span>Instant verified QR ticket wallet</span>
                 </div>
                 <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl backdrop-blur-md border bg-black/40 border-white/15 text-slate-100">
@@ -392,7 +391,7 @@ export default function Home() {
                   <Button
                     variant="primary"
                     size="md"
-                    className="px-6 py-3 text-sm font-semibold shadow-[0_0_20px_rgba(99,102,241,0.4)]"
+                    className="px-6 py-3 text-sm font-semibold"
                   >
                     <span>Open Organizer Studio</span>
                     <ArrowRight className="w-4 h-4" />
@@ -422,7 +421,7 @@ export default function Home() {
 
                 <div className="flex flex-wrap gap-3 pt-1 text-xs sm:text-sm">
                   <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl border bg-slate-50 border-slate-200 text-slate-800">
-                    <QrCode className="w-5 h-5 text-indigo-600 shrink-0" />
+                    <QrCode className="w-5 h-5 text-[#0369A1] shrink-0" />
                     <span>Instant verified QR ticket wallet</span>
                   </div>
                   <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl border bg-slate-50 border-slate-200 text-slate-800">

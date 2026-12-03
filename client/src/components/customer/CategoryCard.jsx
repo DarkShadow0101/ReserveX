@@ -20,10 +20,10 @@ export default function CategoryCard({ category, variant = 'dark-tile', classNam
     <Link
       data-photo-overlay="true"
       to={`/events?category=${encodeURIComponent(category.id || category.name.toLowerCase())}`}
-      className={`group relative h-44 sm:h-48 rounded-2xl overflow-hidden block border backdrop-blur-md transition-all duration-300 hover:-translate-y-1 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-400/50 focus:ring-offset-2 focus:ring-offset-[#06080E] ${
+      className={`group relative h-44 sm:h-48 rounded-2xl overflow-hidden block border backdrop-blur-md transition-all duration-300 hover:-translate-y-1 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/60 focus:ring-offset-2 focus:ring-offset-[#06080E] ${
         variant === 'dark-tile'
-          ? 'glass-card border-white/10 hover:border-indigo-400/50 shadow-[0_0_30px_rgba(0,0,0,0.6)]'
-          : 'border-white/15 shadow-soft hover:border-indigo-400/60'
+          ? 'glass-card border-white/10 hover:border-[#38BDF8]/50 shadow-[0_0_30px_rgba(0,0,0,0.6)]'
+          : 'border-white/15 shadow-soft hover:border-[#38BDF8]/60'
       } ${className}`}
     >
       <img
@@ -41,7 +41,7 @@ export default function CategoryCard({ category, variant = 'dark-tile', classNam
 
       <div className="absolute inset-0 flex flex-col justify-between p-5">
         <div className="flex items-center justify-between">
-          <div className="w-9 h-9 rounded-lg bg-white/[0.08] border border-white/15 flex items-center justify-center text-indigo-300 group-hover:bg-indigo-500 group-hover:border-indigo-500 group-hover:text-white transition-colors shadow-[0_0_20px_rgba(99,102,241,0.25)]">
+          <div className="w-9 h-9 rounded-lg bg-white/[0.08] border border-white/15 flex items-center justify-center text-[#7DD3FC] group-hover:bg-[#FF4D2D] group-hover:border-[#FF4D2D] group-hover:text-white transition-colors shadow-[0_0_20px_rgba(56,189,248,0.18)]">
             <Icon className="w-4.5 h-4.5" />
           </div>
           <span className="w-8 h-8 rounded-full bg-white/[0.08] border border-white/15 flex items-center justify-center text-slate-300 group-hover:text-white group-hover:border-white/35 transition-all">

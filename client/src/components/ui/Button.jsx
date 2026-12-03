@@ -16,18 +16,18 @@ export default function Button({
   const { isDark } = useTheme();
 
   const baseStyles =
-    'inline-flex items-center justify-center font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.97] active:translate-y-[1px] select-none';
+    'inline-flex items-center justify-center font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D]/60 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.97] active:translate-y-[1px] select-none';
 
   const variants = {
     primary: isDark
-      ? 'bg-gradient-to-r from-indigo-500 via-indigo-600 to-purple-600 hover:from-indigo-400 hover:via-indigo-500 hover:to-purple-500 text-white shadow-[0_0_20px_rgba(99,102,241,0.35)] btn-shine'
-      : 'bg-gradient-to-r from-indigo-500 via-indigo-600 to-purple-600 hover:from-indigo-400 hover:via-indigo-500 hover:to-purple-500 text-white shadow-[0_0_20px_rgba(99,102,241,0.35)] btn-shine',
+      ? 'bg-gradient-to-r from-[#FF4D2D] via-[#E63E20] to-[#D9381E] hover:from-[#FF6246] hover:to-[#E63E20] text-white shadow-[0_0_20px_rgba(255,77,45,0.3)] btn-shine'
+      : 'bg-gradient-to-r from-[#D9381E] to-[#EA580C] hover:from-[#C92C12] hover:to-[#D9381E] text-white shadow-[0_8px_20px_rgba(217,56,30,0.22)] btn-shine',
     secondary: isDark
       ? 'bg-white/[0.08] hover:bg-white/[0.15] text-[#F4F1EA] border border-white/10'
       : 'bg-slate-900/[0.07] hover:bg-slate-900/[0.12] text-slate-900 border border-slate-900/12',
     outline: isDark
-      ? 'border border-indigo-500/40 hover:border-indigo-400 bg-transparent hover:bg-indigo-500/10 text-indigo-300 hover:text-white'
-      : 'border border-indigo-500/40 hover:border-indigo-400 bg-transparent hover:bg-indigo-500/10 text-indigo-600 hover:text-indigo-800',
+      ? 'border border-white/20 hover:border-[#FF4D2D]/60 bg-transparent hover:bg-[#FF4D2D]/10 text-slate-200 hover:text-white'
+      : 'border border-slate-900/20 hover:border-[#D9381E] bg-transparent hover:bg-[#D9381E]/5 text-slate-700 hover:text-[#D9381E]',
     ghost: isDark
       ? 'hover:bg-white/[0.08] text-slate-300 hover:text-white'
       : 'hover:bg-slate-900/[0.06] text-slate-600 hover:text-slate-950',

@@ -88,14 +88,14 @@ export default function Navbar({ transparent = false }) {
     location.pathname === path || (path !== '/' && location.pathname.startsWith(`${path}/`));
 
   const navLinkClass = (active) =>
-    `px-3.5 py-1.5 rounded-full transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+    `px-3.5 py-1.5 rounded-full transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] ${
       active
         ? isDark
-          ? 'bg-white/[0.10] text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-          : 'bg-indigo-500 text-white font-semibold shadow-[0_0_15px_rgba(99,102,241,0.4)]'
+          ? 'bg-white/[0.12] text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+          : 'bg-[#D9381E] text-white font-semibold shadow-sm'
         : isDark
         ? 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
-        : 'text-slate-600 hover:text-indigo-600 hover:bg-indigo-500/10'
+        : 'text-slate-600 hover:text-[#D9381E] hover:bg-[#D9381E]/10'
     }`;
 
   return (
@@ -133,7 +133,7 @@ export default function Navbar({ transparent = false }) {
             My Tickets
           </Link>
           <Link to="/organizer" className={`inline-flex items-center gap-1.5 ${navLinkClass(isActive('/organizer'))}`}>
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" aria-hidden="true" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#D2F45A]" aria-hidden="true" />
             <span>For Organizers</span>
           </Link>
         </nav>
@@ -146,8 +146,8 @@ export default function Navbar({ transparent = false }) {
           <Link
             to="/events"
             className={`transition-all active:scale-95 ${
-              isActive('/events') ? 'font-semibold underline text-indigo-600' : ''
-            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-indigo-600'}`}
+              isActive('/events') ? 'font-semibold underline text-[#D9381E]' : ''
+            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-[#D9381E]'}`}
           >
             Explore
           </Link>
@@ -155,7 +155,7 @@ export default function Navbar({ transparent = false }) {
             href="#categories"
             onClick={handleCategoriesClick}
             className={`transition-all active:scale-95 ${
-              isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-indigo-600'
+              isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-[#D9381E]'
             }`}
           >
             Categories
@@ -163,16 +163,16 @@ export default function Navbar({ transparent = false }) {
           <Link
             to="/my-tickets"
             className={`transition-all active:scale-95 ${
-              isActive('/my-tickets') ? 'font-semibold underline text-indigo-600' : ''
-            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-indigo-600'}`}
+              isActive('/my-tickets') ? 'font-semibold underline text-[#D9381E]' : ''
+            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-[#D9381E]'}`}
           >
             Tickets
           </Link>
           <Link
             to="/organizer"
             className={`transition-all active:scale-95 ${
-              isActive('/organizer') ? 'font-semibold underline text-indigo-600' : ''
-            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-indigo-600'}`}
+              isActive('/organizer') ? 'font-semibold underline text-[#D9381E]' : ''
+            } ${isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-[#D9381E]'}`}
           >
             Organizers
           </Link>
@@ -189,7 +189,7 @@ export default function Navbar({ transparent = false }) {
                 aria-expanded={userMenuOpen}
                 aria-haspopup="menu"
                 onClick={() => setUserMenuOpen((prev) => !prev)}
-                className={`flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border transition-all active:scale-95 cursor-pointer text-xs sm:text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                className={`flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border transition-all active:scale-95 cursor-pointer text-xs sm:text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] ${
                   isDark
                     ? 'bg-white/[0.07] hover:bg-white/[0.13] border-white/15 text-white'
                     : 'bg-slate-900/[0.06] hover:bg-slate-900/[0.11] border-slate-900/12 text-slate-900'
@@ -222,7 +222,7 @@ export default function Navbar({ transparent = false }) {
                   <div className={`px-4 py-2.5 border-b ${isDark ? 'border-white/10' : 'border-slate-900/10'}`}>
                     <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Signed in as</p>
                     <p className="text-sm font-semibold truncate mt-0.5">{user.email}</p>
-                    <span className="inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
+                    <span className="inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30">
                       {user.role}
                     </span>
                   </div>
@@ -233,7 +233,7 @@ export default function Navbar({ transparent = false }) {
                       isDark ? 'text-slate-200 hover:bg-white/[0.06] hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                     }`}
                   >
-                    <Ticket className="w-4 h-4 text-indigo-400" /> My Tickets
+                    <Ticket className="w-4 h-4 text-[#FF4D2D]" /> My Tickets
                   </Link>
                   <Link
                     to="/my-bookings"
@@ -248,7 +248,11 @@ export default function Navbar({ transparent = false }) {
 
                   <Link
                     to="/organizer"
-                    className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-indigo-400 hover:bg-indigo-500/10 transition-colors"
+                    className={`flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold transition-colors ${
+                      isDark
+                        ? 'text-[#D2F45A] hover:bg-[#D2F45A]/10'
+                        : 'text-[#0369A1] hover:bg-[#0369A1]/10'
+                    }`}
                   >
                     <ShieldCheck className="w-4 h-4" /> Organizer Studio
                   </Link>
@@ -269,21 +273,18 @@ export default function Navbar({ transparent = false }) {
             <div className="flex items-center gap-1.5">
               <Link
                 to="/login"
-                className={`px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                className={`px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] ${
                   isDark
                     ? 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
-                    : 'text-slate-700 hover:text-indigo-600 hover:bg-indigo-500/10'
+                    : 'text-slate-700 hover:text-[#D9381E] hover:bg-[#D9381E]/10'
                 }`}
               >
                 Sign In
               </Link>
               <Link
                 to="/register"
-                className={`group inline-flex items-center gap-1.5 pl-4 pr-3 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
-                  isDark
-                    ? 'bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white shadow-[0_0_20px_rgba(99,102,241,0.4)]'
-                    : 'bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white shadow-[0_0_20px_rgba(99,102,241,0.4)]'
-                }`}
+                data-photo-overlay="true"
+                className="group inline-flex items-center gap-1.5 pl-4 pr-3 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] bg-gradient-to-r from-[#FF4D2D] to-[#D9381E] hover:from-[#FF6246] hover:to-[#E63E20] text-white shadow-[0_0_20px_rgba(255,77,45,0.3)]"
               >
                 <span>Get Started</span>
                 <span className="w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center transition-transform duration-150 group-hover:translate-x-0.5">
@@ -300,10 +301,10 @@ export default function Navbar({ transparent = false }) {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className={`p-2 rounded-full transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+            className={`p-2 rounded-full transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D2D] ${
               isDark
                 ? 'text-slate-200 hover:text-white hover:bg-white/[0.06]'
-                : 'text-slate-700 hover:text-indigo-600 hover:bg-indigo-500/10'
+                : 'text-slate-700 hover:text-[#D9381E] hover:bg-[#D9381E]/10'
             }`}
             aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileMenuOpen}
@@ -325,30 +326,30 @@ export default function Navbar({ transparent = false }) {
           <Link
             to="/events"
             onClick={() => setMobileMenuOpen(false)}
-            className="block py-2 font-medium hover:text-indigo-400 transition-colors"
+            className="block py-2 font-medium hover:text-[#FF4D2D] transition-colors"
           >
             Explore Events
           </Link>
           <a
             href="#categories"
             onClick={handleCategoriesClick}
-            className="block py-2 font-medium hover:text-indigo-400 transition-colors"
+            className="block py-2 font-medium hover:text-[#FF4D2D] transition-colors"
           >
             Categories
           </a>
           <Link
             to="/my-tickets"
             onClick={() => setMobileMenuOpen(false)}
-            className="block py-2 font-medium hover:text-indigo-400 transition-colors"
+            className="block py-2 font-medium hover:text-[#FF4D2D] transition-colors"
           >
             My Tickets
           </Link>
           <Link
             to="/organizer"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-2 py-2 text-indigo-400 font-semibold"
+            className={`flex items-center gap-2 py-2 font-semibold ${isDark ? 'text-[#D2F45A]' : 'text-[#0369A1]'}`}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" aria-hidden="true" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
             For Organizers
           </Link>
 
