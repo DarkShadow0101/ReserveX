@@ -1,6 +1,6 @@
 # ReserveX — Frontend Architecture & Visual Implementation Guide
 
-This document reflects the actual implemented frontend inside `client/` after the complete visual implementation pass across all customer, authentication, and organizer pages.
+This document reflects the actual implemented frontend inside `client/` across the customer storefront, authentication views, and Organizer Studio (Dark Obsidian + Gallery Daylight Light Mode, Location Discovery, and ReserveX AI Concierge).
 
 ---
 
@@ -10,74 +10,85 @@ This document reflects the actual implemented frontend inside `client/` after th
 client/src/
 ├── api/                         # Domain-grouped Axios API modules
 │   ├── client.js                # Shared Axios instance (VITE_API_BASE_URL, credentials, Bearer token interceptor)
-│   ├── auth.api.js              # /auth/register, /auth/login, /auth/me
+│   ├── auth.api.js              # /auth/register, /auth/login, /auth/logout, /auth/me
 │   ├── organizations.api.js     # /organizations/* (create, list, members, org events)
-│   ├── events.api.js            # /events/* (public discovery, manage, update, publish, cancel)
+│   ├── events.api.js            # /events/* (public discovery, nearby filters, manage, update, publish, cancel)
 │   ├── ticketTypes.api.js       # /events/:id/ticket-types & /ticket-types/:id/*
 │   ├── bookings.api.js          # /bookings/* & /events/:id/bookings
-│   ├── payments.api.js          # /payments/create-order & /payments/verify
-│   └── tickets.api.js           # /tickets/my, /tickets/:id, /tickets/checkin, /events/:id/tickets
+│   ├── payments.api.js          # /payments/create-order, /verify & /demo-complete
+│   ├── tickets.api.js           # /tickets/my, /tickets/:id, /tickets/checkin, /events/:id/tickets
+│   └── chat.api.js              # /chat (Gemini AI concierge & live event discovery)
 ├── components/
 │   ├── common/
-│   │   ├── Footer.jsx           # Continuous dark footer (#060911) with links & honest updates notice
-│   │   ├── Logo.jsx             # ReserveX brand mark
-│   │   └── Navbar.jsx           # Responsive header (transparent over hero, dark glass on scroll)
+│   │   ├── ChatWidget.jsx       # Bottom-right Gemini AI Concierge launcher & drawer (Dark/Light)
+│   │   ├── Footer.jsx           # Continuous footer with theme adaptation
+│   │   ├── GlowLayer.jsx        # Ambient radial lighting backdrop
+│   │   ├── Logo.jsx             # ReserveX perforated ticket-stub brand mark
+│   │   ├── Navbar.jsx           # Auto-hiding capsule header (hides on downward scroll, reveals on upward scroll)
+│   │   └── ThemeToggle.jsx      # Radial View Transition Dark/Light switcher
 │   ├── customer/
 │   │   ├── CategoryCard.jsx     # Photographic category tile with icon badge & fallback image
-│   │   ├── EventCard.jsx        # Multi-variant event card (dark-spotlight, dark-compact, dark-grid, default)
-│   │   └── SearchFilterBar.jsx  # Search bar with pill, editorial, and dark-glass variants
+│   │   ├── EventCard.jsx        # Multi-variant event card with live distance badges & favorites
+│   │   └── SearchFilterBar.jsx  # Search bar with city & Near Me (GPS) discovery trigger
 │   ├── organizer/
 │   │   ├── KPICard.jsx          # Organizer KPI summary card
+│   │   ├── MiniEventCalendar.jsx# Upcoming event schedule calendar widget
 │   │   ├── RevenueChart.jsx     # Recharts AreaChart (with empty state when 0 confirmed revenue)
-│   │   ├── Sidebar.jsx          # Dark navy organizer sidebar + organization switcher & creation modal
-│   │   ├── TicketSalesDonut.jsx # Recharts PieChart donut (with empty state when 0 tickets sold)
-│   │   └── Topbar.jsx           # Organizer search, notifications, and profile dropdown
-│   └── ui/                      # Shared reusable primitives (support theme="light" | "dark")
+│   │   ├── Sidebar.jsx          # Floating dark organizer sidebar + organization switcher & creation modal
+│   │   ├── TicketSalesDonut.jsx # Recharts PieChart donut with capacity rings
+│   │   └── Topbar.jsx           # Organizer ?q= event search & profile dropdown
+│   └── ui/                      # Shared reusable primitives (support Dark & Light themes)
 │       ├── Badge.jsx
 │       ├── Button.jsx
 │       ├── Card.jsx
 │       ├── Input.jsx
 │       ├── LoadingSpinner.jsx
-│       └── Modal.jsx
+│       ├── Modal.jsx
+│       └── SelectDropdown.jsx
 ├── context/
 │   ├── AuthContext.jsx          # Authentication state, session restoration via /auth/me, login/register/logout
-│   └── OrgContext.jsx           # Active organization state, org switching, owner/staff role flags
+│   ├── LocationContext.jsx      # Browser geolocation, city-hub fallback & radius state in localStorage
+│   ├── OrgContext.jsx           # Active organization state, org switching, owner/staff role flags
+│   ├── ThemeContext.jsx         # Persistent Obsidian Dark / Gallery Daylight Light theme switcher
+│   └── ToastContext.jsx         # Top-right toast notifications (cleared away from bottom-right ChatWidget)
 ├── hooks/
 │   ├── useCountdown.js          # Server-timestamp countdown timer for 10-minute booking holds
-│   └── useDebounce.js           # Input debounce hook
+│   ├── useDebounce.js           # Input debounce hook
+│   └── useScrollReveal.js       # Viewport reveal hook
 ├── layouts/
-│   ├── CustomerLayout.jsx       # Continuous #0B0F19 dark canvas wrapper with Navbar & Footer
-│   └── OrganizerLayout.jsx      # Dark sidebar + light workspace wrapper + org onboarding gate
+│   ├── CustomerLayout.jsx       # Customer wrapper with Obsidian/Daylight backdrop, Navbar, Footer & ChatWidget
+│   └── OrganizerLayout.jsx      # Organizer Studio wrapper with floating sidebar & workspace shell
 ├── mocks/
 │   ├── demoData.js              # Isolated sample metrics used strictly in Demo Preview mode
 │   └── eventImages.js           # Verified HTTP 200 Unsplash imagery & deterministic fallback mapper
 ├── pages/
 │   ├── auth/
-│   │   ├── Login.jsx            # Dark-themed login with password visibility & redirect support
-│   │   └── Register.jsx         # Dark-themed registration with validation & redirect support
+│   │   ├── Login.jsx            # Theme-adaptive login with password visibility & redirect support
+│   │   └── Register.jsx         # Theme-adaptive registration with validation & redirect support
 │   ├── customer/
-│   │   ├── Home.jsx             # Continuous dark cinematic homepage
-│   │   ├── EventsExplore.jsx    # Search, location, category, and sorting discovery page
-│   │   ├── EventDetail.jsx      # Event cover, organizer info, and ticket tier selection panel
+│   │   ├── Home.jsx             # Stage hero, Events Near You GPS/city discovery, categories & gate showcase
+│   │   ├── EventsExplore.jsx    # Server search, city, category, Near Me + radius filter & nearest sort
+│   │   ├── EventDetail.jsx      # Event cover, distance badge, Google Maps link & ticket tier selection
 │   │   ├── Checkout.jsx         # 3-step checkout, hold timer, Razorpay order & verification
 │   │   ├── MyBookings.jsx       # Customer booking history & resume payment actions
 │   │   └── MyTickets.jsx        # Customer digital QR ticket wallet & gate pass modal
 │   └── organizer/
 │       ├── Dashboard.jsx        # Real aggregated metrics (with explicit Demo Preview mode when 0 events)
 │       ├── EventsManage.jsx     # Organization event table with status filters
-│       ├── CreateEvent.jsx      # Draft event creation form
-│       ├── EventDetailManage.jsx# Edit/publish/cancel event + ticket tier inventory management
+│       ├── CreateEvent.jsx      # Draft event creation form with optional GPS Pin My Location
+│       ├── EventDetailManage.jsx# Edit/publish/cancel event + GPS pinning + ticket tier management
 │       ├── BookingsManage.jsx   # Event-scoped booking table
 │       ├── TicketsManage.jsx    # Event-scoped issued digital tickets table
 │       ├── CheckInScanner.jsx   # Camera QR scanner (html5-qrcode) + manual token fallback
 │       ├── TeamManage.jsx       # Owner/staff membership table & invite/remove controls
 │       └── OrgSettings.jsx      # Active organization metadata & tenant info
 ├── routes/
-│   └── AppRoutes.jsx            # Client-side route mapping
+│   └── AppRoutes.jsx            # Lazy-loaded client-side route mapping
 ├── utils/
 │   ├── currency.js              # Integer paise to INR formatting (₹)
 │   ├── date.js                  # Safe date parsing, badges, and countdown formatting
-│   └── errors.js                # API error message extraction
+│   ├── errors.js                # API error message extraction
+│   └── geo.js                   # Haversine distance, city lookup, distance labels & Google Maps URLs
 ├── App.jsx
 ├── index.css
 └── main.jsx
@@ -116,8 +127,8 @@ client/src/
 
 ## 4. Design System Decisions
 
-- **Customer Marketplace:** Continuous deep navy (`#0B0F19`) canvas with secondary glass surfaces (`#12172A` / `#1A1F2E`), indigo (`#5B4CF2`) primary actions, restrained coral (`#FF5A5F`) accents, Playfair Display editorial headings, and Inter UI typography. Zero white/cream section breaks.
-- **Organizer Portal:** Dark navy vertical sidebar (`#0E1322`) paired with a clean light cool-grey workspace (`#F8FAFC`) and white data cards for high-density operational readability.
+- **Customer Marketplace:** Dual theme support switching smoothly via View Transitions between Obsidian Night (`#06080E` canvas, `#101219` smoked glass panels, coral `#FF4D2D`/`#D9381E` actions) and Gallery Daylight (`#F8FAFC` canvas, crisp `#FFFFFF` cards), with `[data-photo-overlay="true"]` protecting photo card overlays and auto-hiding capsule navigation.
+- **Organizer Portal:** Dark sidebar (`#181B22`) paired with adaptive `#0B0D13` dark / `#F6F7FB` light workspace surfaces and `#D2F45A` / `#0369A1` high-contrast operational controls.
 
 ---
 

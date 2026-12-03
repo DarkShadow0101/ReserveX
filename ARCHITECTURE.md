@@ -43,7 +43,7 @@ ReserveX is a multi-tenant event ticketing and booking platform designed for sma
 | **Payments** | Razorpay (test mode) | Industry standard in India, supports orders, webhooks, and signatures |
 | **Digital Tickets**| HMAC-SHA256 signed QR tokens | Offline-verifiable signature envelope without heavy cryptographic overhead |
 | **Testing** | Jest + Supertest | Integration test suite running live against real MongoDB Atlas replica sets |
-| **Frontend** | React + Vite + Tailwind CSS | Fast dev server, modern UI components (planned for Phase 8) |
+| **Frontend** | React 19 + Vite + Tailwind CSS | Responsive storefront & Organizer Studio with Dark/Light themes, `LocationContext`, and `ChatWidget` |
 
 ---
 
@@ -53,7 +53,7 @@ Request Flow: `Route -> Middleware (Auth, OrgRole, Validation) -> Controller -> 
 
 ```text
 ReserveX/
-├── client/                          # React + Vite (Phase 8)
+├── client/                          # React 19 + Vite storefront & Organizer Studio
 ├── server/
 │   ├── src/
 │   │   ├── config/
