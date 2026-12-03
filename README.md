@@ -2,7 +2,7 @@
 
 ReserveX is a full-stack, multi-tenant event ticketing and venue check-in platform. Customers discover live events, lock tickets with 10-minute concurrency-safe holds, pay via Razorpay, and receive signed single-use QR entry passes; organizers manage teams, events, ticket tiers, revenue analytics, and gate scanning from Organizer Studio.
 
-> **Want a quick walkthrough to explain every feature?** Read [HOW_IT_WORKS.md](./HOW_IT_WORKS.md) for a plain-English architecture & demo script.
+> **Architecture deep-dives:** See [ARCHITECTURE.md](./ARCHITECTURE.md) and [BACKEND_ARCHITECTURE.md](./BACKEND_ARCHITECTURE.md).
 
 ---
 
@@ -51,8 +51,6 @@ ReserveX/
 │   └── package.json
 ├── ARCHITECTURE.md             # Detailed backend engineering notes
 ├── BACKEND_ARCHITECTURE.md     # API security & deployment notes
-├── HOW_IT_WORKS.md             # Plain-English explainer & presentation walkthrough
-├── PRODUCT.md                  # Customer & UI specification
 └── README.md
 ```
 

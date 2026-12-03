@@ -130,9 +130,8 @@ ReserveX/
 │       ├── ticket.test.js           # QR signing, check-in single-use tests
 │       └── ticketType.test.js       # Ticket tier & capacity guardrail tests
 ├── .env.example
-├── AGENTS.md
 ├── ARCHITECTURE.md
-├── PROJECT_STATUS.md
+├── BACKEND_ARCHITECTURE.md
 └── README.md
 ```
 
