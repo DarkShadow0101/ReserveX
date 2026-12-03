@@ -32,11 +32,11 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ showToast }}>
       {children}
 
-      {/* Floating Status Toast Viewport */}
+      {/* Floating Status Toast Viewport (top-right to clear bottom-right concierge launcher) */}
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="pointer-events-none fixed bottom-5 right-5 z-[120] flex flex-col gap-2 max-w-xs w-full sm:w-auto"
+        className="pointer-events-none fixed top-20 right-4 sm:right-6 z-[120] flex flex-col gap-2 max-w-xs w-full sm:w-auto"
       >
         {toasts.map((toast) => {
           const Icon =

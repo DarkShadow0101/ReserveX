@@ -56,9 +56,23 @@ const bookingLimiter = rateLimit({
   }
 });
 
+// 4. Concierge chat limiter to protect LLM quota against abuse
+const chatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: () => (isProd() ? 30 : 120),
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: isTest,
+  message: {
+    success: false,
+    message: 'Too many chat requests. Please wait a bit before sending more messages.'
+  }
+});
+
 module.exports = {
   authLimiter,
   registerLimiter,
   apiLimiter,
-  bookingLimiter
+  bookingLimiter,
+  chatLimiter
 };

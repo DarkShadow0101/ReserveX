@@ -11,6 +11,7 @@ const ticketTypeRoutes = require('./routes/ticketType.routes');
 const bookingRoutes = require('./routes/booking.routes');
 const paymentRoutes = require('./routes/payment.routes');
 const ticketRoutes = require('./routes/ticket.routes');
+const chatRoutes = require('./routes/chat.routes');
 const { apiLimiter } = require('./middleware/rateLimit.middleware');
 const AppError = require('./utils/errors');
 const errorHandler = require('./middleware/error.middleware');
@@ -76,6 +77,7 @@ app.use('/api/ticket-types', ticketTypeRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/tickets', ticketRoutes);
+app.use('/api/chat', chatRoutes);
 
 // 404 Catch-All for unknown routes (must come AFTER all valid routes)
 app.use((req, res, next) => {

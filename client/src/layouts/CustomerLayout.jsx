@@ -2,6 +2,7 @@ import React from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from '../components/common/Navbar';
 import Footer from '../components/common/Footer';
+import ChatWidget from '../components/common/ChatWidget';
 import { useTheme } from '../context/ThemeContext';
 import { HERO_IMAGE, STAGE_HORIZON_IMAGE } from '../mocks/eventImages';
 
@@ -65,6 +66,7 @@ export default function CustomerLayout() {
         </div>
       </main>
       <Footer />
+      <ChatWidget />
     </div>
   );
 }
